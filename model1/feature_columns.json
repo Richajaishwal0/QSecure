@@ -1,0 +1,55 @@
+{
+    "numerical_features": [
+        "Current_Key_Size",
+        "Dependency_Count",
+        "Confidentiality_Lifetime_Years",
+        "Historical_Security_Incidents",
+        "Historical_Upgrade_Success_Rate",
+        "Estimated_Downtime_Hours",
+        "Estimated_Migration_Cost_USD",
+        "Business_Impact_Score",
+        "Upgrade_Failure_Rate"
+    ],
+    "categorical_features": [
+        "Asset_Type",
+        "Business_Unit",
+        "Current_Cryptographic_Algorithm",
+        "Crypto_Purpose",
+        "Internet_Facing",
+        "Criticality",
+        "Data_Sensitivity",
+        "Blast_Radius",
+        "Legacy_System",
+        "Performance_Constraint",
+        "Migration_Complexity"
+    ],
+    "selected_features": [
+        "Criticality",
+        "Internet_Facing",
+        "Crypto_Purpose",
+        "Current_Cryptographic_Algorithm",
+        "Business_Impact_Score",
+        "Migration_Complexity",
+        "Dependency_Count",
+        "Confidentiality_Lifetime_Years",
+        "Asset_Type",
+        "Performance_Constraint",
+        "Blast_Radius",
+        "Data_Sensitivity",
+        "Legacy_System",
+        "Upgrade_Failure_Rate",
+        "Historical_Upgrade_Success_Rate",
+        "Historical_Security_Incidents",
+        "Current_Key_Size",
+        "Estimated_Migration_Cost_USD",
+        "Business_Unit",
+        "Estimated_Downtime_Hours"
+    ],
+    "derived_features": [
+        "Business_Impact_Score",
+        "Incident_Rate",
+        "Upgrade_Failure_Rate",
+        "Cost_Per_Hour",
+        "Strong_Key"
+    ]
+}

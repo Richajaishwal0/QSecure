@@ -151,7 +151,6 @@ const RISK_LABELS = { critical: "Critical Risk", high: "High Risk", medium: "Mod
 function renderReport(data) {
   const score    = typeof data.quantum_risk_score === "number" ? Math.round(data.quantum_risk_score) : null;
   const category = data.risk_category || "";
-  const pqcAlgo  = data.recommended_pqc_algorithm || "";
   // Determine display level — prefer model's category, fallback to score
   const level = category ? categoryToLevel(category) : (score !== null ? scoreToLevel(score) : "medium");
 
@@ -177,11 +176,6 @@ function renderReport(data) {
           <span class="risk-cat-label">Model Category:</span>
           <span class="badge badge-${level}">${category || "—"}</span>
         </div>
-      </div>
-
-      <div class="pqc-card">
-        <div class="pqc-label">Recommended PQC Algorithm</div>
-        <div class="pqc-name">${pqcAlgo || "—"}</div>
       </div>
 
     </div>
@@ -295,7 +289,6 @@ function renderBulkResults(results) {
     <th>#</th>
     <th>Risk Score</th>
     <th>Risk Category</th>
-    <th>Recommended PQC</th>
   </tr>`;
 
   bulkTableBody.innerHTML = results.map((r, i) => {
@@ -304,7 +297,6 @@ function renderBulkResults(results) {
       <td>${i + 1}</td>
       <td><span class="bulk-score bulk-score-${level}">${r.quantum_risk_score}</span></td>
       <td><span class="badge badge-${level}">${r.risk_category}</span></td>
-      <td><span class="bulk-pqc">${r.recommended_pqc_algorithm}</span></td>
     </tr>`;
   }).join("");
 
