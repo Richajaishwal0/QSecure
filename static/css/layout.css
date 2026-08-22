@@ -1,0 +1,36 @@
+/* ── Content layout ── */
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 32px 48px;
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fadeIn 0.2s ease;
+}
+.tab-panel.hidden { display: none !important; }
+
+.page-intro { max-width: 68ch; }
+
+.page-desc {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+@media (max-width: 900px) {
+  .content { padding: 20px 16px 40px; }
+}
+
+@media print {
+  .sidebar, .topbar, .page-intro, .scenarios, form, .status-panel, .report-print-btn { display: none !important; }
+  .app-shell { display: block; }
+  #reportSection { border: none; box-shadow: none; display: block !important; }
+  .report-body { padding: 0; }
+}

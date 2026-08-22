@@ -1,427 +1,723 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>QSecure — Quantum Risk Prediction</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
-  </head>
-  <body>
 
-    <!-- Header -->
-    <header class="header">
-      <div class="container header-inner">
-        <div class="brand">
-          <div class="brand-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          </div>
-          <div>
-            <div class="brand-name">QSecure</div>
-            <div class="brand-sub">Quantum Risk Prediction Platform</div>
-          </div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+
+  <div class="app-shell">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">QSecure</div>
+          <div class="brand-sub">Quantum Risk Platform</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary">
+        <div class="nav-group-label">Workspace</div>
+        <button class="nav-item active" data-tab="assess" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>Risk Assessment</span>
+        </button>
+        <button class="nav-item" data-tab="inventory" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          <span>Crypto Inventory</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p class="sidebar-copy">QSecure Platform &copy; 2026</p>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+        <div class="topbar-titles">
+          <p class="topbar-crumb">QSecure</p>
+          <h1 class="topbar-title" id="pageTitle">Risk Assessment</h1>
         </div>
         <div class="header-right">
-          <div class="live-badge"><span class="dot"></span>Live</div>
-          <div class="model-badge">Model · NIST PQC</div>
+          <div class="live-badge"><span class="dot"></span>Model live</div>
         </div>
+      </header>
+
+      <main class="content">
+
+        <!-- ═══════════════════════════════════════════════════════════
+               TAB 1 — RISK ASSESSMENT
+          ═══════════════════════════════════════════════════════════ -->
+        <div id="tab-assess" class="tab-panel">
+
+          <div class="scenarios">
+            <span class="scenarios-label">Presets:</span>
+            <div class="scenario-cards">
+              <button class="scenario-card active" data-preset="bank-payment" type="button">
+                <span class="scenario-name">Bank Payment</span>
+                <span class="scenario-pill">RSA-2048</span>
+              </button>
+              <button class="scenario-card" data-preset="app-signing" type="button">
+                <span class="scenario-name">Code Signing</span>
+                <span class="scenario-pill">RSA</span>
+              </button>
+              <button class="scenario-card" data-preset="hospital-records" type="button">
+                <span class="scenario-name">Hospital DB</span>
+                <span class="scenario-pill">Legacy</span>
+              </button>
+              <button class="scenario-card" data-preset="online-shop" type="button">
+                <span class="scenario-name">E-Commerce</span>
+                <span class="scenario-pill">TLS</span>
+              </button>
+              <button class="scenario-card" data-preset="school-portal" type="button">
+                <span class="scenario-name">School Portal</span>
+                <span class="scenario-pill">AES-256</span>
+              </button>
+            </div>
+          </div>
+
+          <form id="predictionForm" novalidate>
+
+            <details class="form-section" open>
+              <summary class="section-summary">
+                <span class="section-num">1</span>
+                <span class="section-title-text">Cryptographic Information</span>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="Current_Key_Size">
+                    Key Size
+                    <span class="quick-fill">
+                      <button type="button" class="chip-btn" data-field="Current_Key_Size" data-val="2048">2048</button>
+                      <button type="button" class="chip-btn" data-field="Current_Key_Size" data-val="4096">4096</button>
+                    </span>
+                  </label>
+                  <input type="number" id="Current_Key_Size" placeholder="e.g. 2048" />
+                </div>
+                <div class="field">
+                  <label for="Current_Cryptographic_Algorithm">Algorithm</label>
+                  <select id="Current_Cryptographic_Algorithm">
+                    <option value="">Select</option>
+                    <option>AES-128</option>
+                    <option>AES-256</option>
+                    <option>ChaCha20</option>
+                    <option>ECC P-256</option>
+                    <option>ECC P-384</option>
+                    <option>ECDSA</option>
+                    <option>Ed25519</option>
+                    <option>RSA-2048</option>
+                    <option>RSA-3072</option>
+                    <option>RSA-4096</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Crypto_Purpose">Purpose</label>
+                  <select id="Crypto_Purpose">
+                    <option value="">Select</option>
+                    <option>Code Signing</option>
+                    <option>Data-at-Rest</option>
+                    <option>Email Security</option>
+                    <option>Identity</option>
+                    <option>PKI</option>
+                    <option>TLS</option>
+                    <option>VPN</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Certificate_Age_Days">Certificate Age <span class="hint">days</span></label>
+                  <input type="number" id="Certificate_Age_Days" placeholder="e.g. 365" />
+                </div>
+                <div class="field">
+                  <label for="Certificate_Expiry_Days">Certificate Expiry <span class="hint">days
+                      remaining</span></label>
+                  <input type="number" id="Certificate_Expiry_Days" placeholder="e.g. 90" />
+                </div>
+              </div>
+            </details>
+
+            <details class="form-section">
+              <summary class="section-summary">
+                <span class="section-num">2</span>
+                <span class="section-title-text">System Information</span>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="Asset_Type">Asset Type</label>
+                  <select id="Asset_Type">
+                    <option value="">Select</option>
+                    <option>API Gateway</option>
+                    <option>Authentication Server</option>
+                    <option>Cloud KMS</option>
+                    <option>Code Signing Server</option>
+                    <option>Container Registry</option>
+                    <option>DNS Server</option>
+                    <option>Database</option>
+                    <option>Email Server</option>
+                    <option>File Storage</option>
+                    <option>HSM</option>
+                    <option>Identity Service</option>
+                    <option>Intermediate CA</option>
+                    <option>Kubernetes Cluster</option>
+                    <option>Load Balancer</option>
+                    <option>Microservice</option>
+                    <option>Payment Service</option>
+                    <option>Root CA</option>
+                    <option>TLS Certificate</option>
+                    <option>VPN Gateway</option>
+                    <option>Web Server</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Environment">Environment</label>
+                  <select id="Environment">
+                    <option value="">Select</option>
+                    <option>Development</option>
+                    <option>Staging</option>
+                    <option>Production</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Cloud_Provider">Cloud Provider</label>
+                  <select id="Cloud_Provider">
+                    <option value="">Select</option>
+                    <option>AWS</option>
+                    <option>Azure</option>
+                    <option>GCP</option>
+                    <option>On-Prem</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Region">Region</label>
+                  <select id="Region">
+                    <option value="">Select</option>
+                    <option>ap-south-1</option>
+                    <option>ap-southeast-1</option>
+                    <option>eu-central-1</option>
+                    <option>eu-west-1</option>
+                    <option>on-prem-dc1</option>
+                    <option>on-prem-dc2</option>
+                    <option>on-prem-dc3</option>
+                    <option>sa-east-1</option>
+                    <option>us-east-1</option>
+                    <option>us-west-2</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Operating_System">Operating System</label>
+                  <select id="Operating_System">
+                    <option value="">Select</option>
+                    <option>Container OS (Alpine)</option>
+                    <option>CoreOS</option>
+                    <option>Linux (RHEL)</option>
+                    <option>Linux (Ubuntu)</option>
+                    <option>Network Appliance OS</option>
+                    <option>Windows Server 2019</option>
+                    <option>Windows Server 2022</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Internet_Facing">Internet Facing</label>
+                  <select id="Internet_Facing">
+                    <option value="">Select</option>
+                    <option>Yes</option>
+                    <option>No</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Dependency_Count">Dependency Count</label>
+                  <input type="number" id="Dependency_Count" placeholder="e.g. 12" />
+                </div>
+                <div class="field">
+                  <label for="Daily_Connections">Daily Connections</label>
+                  <input type="number" id="Daily_Connections" placeholder="e.g. 50000" />
+                </div>
+                <div class="field">
+                  <label for="Daily_Transactions">Daily Transactions</label>
+                  <input type="number" id="Daily_Transactions" placeholder="e.g. 10000" />
+                </div>
+              </div>
+            </details>
+
+            <details class="form-section">
+              <summary class="section-summary">
+                <span class="section-num">3</span>
+                <span class="section-title-text">Business &amp; Security</span>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="Business_Unit">Business Unit</label>
+                  <select id="Business_Unit">
+                    <option value="">Select</option>
+                    <option>Cloud Infrastructure</option>
+                    <option>Customer Support</option>
+                    <option>Data Platform</option>
+                    <option>Engineering</option>
+                    <option>Finance</option>
+                    <option>HR</option>
+                    <option>Marketing</option>
+                    <option>Payments</option>
+                    <option>Retail</option>
+                    <option>Security</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Criticality">Criticality</label>
+                  <select id="Criticality">
+                    <option value="">Select</option>
+                    <option>Critical</option>
+                    <option>High</option>
+                    <option>Medium</option>
+                    <option>Low</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Business_Impact">Business Impact</label>
+                  <select id="Business_Impact">
+                    <option value="">Select</option>
+                    <option>Critical</option>
+                    <option>High</option>
+                    <option>Medium</option>
+                    <option>Low</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Data_Sensitivity">Data Sensitivity</label>
+                  <select id="Data_Sensitivity">
+                    <option value="">Select</option>
+                    <option>Restricted</option>
+                    <option>Confidential</option>
+                    <option>Internal</option>
+                    <option>Public</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Compliance">Compliance Framework</label>
+                  <select id="Compliance">
+                    <option value="">Select</option>
+                    <option>GDPR</option>
+                    <option>HIPAA</option>
+                    <option>ISO27001</option>
+                    <option>PCI-DSS</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Historical_Security_Incidents">Past Security Incidents</label>
+                  <input type="number" id="Historical_Security_Incidents" placeholder="e.g. 3" />
+                </div>
+                <div class="field">
+                  <label for="Historical_Upgrade_Success_Rate">Upgrade Success Rate <span class="hint">0.0 –
+                      1.0</span></label>
+                  <input type="number" step="0.01" id="Historical_Upgrade_Success_Rate" placeholder="e.g. 0.85" />
+                </div>
+                <div class="field">
+                  <label for="Confidentiality_Lifetime_Years">Confidentiality Lifetime <span
+                      class="hint">years</span></label>
+                  <input type="number" id="Confidentiality_Lifetime_Years" placeholder="e.g. 10" />
+                </div>
+              </div>
+            </details>
+
+            <details class="form-section">
+              <summary class="section-summary">
+                <span class="section-num">4</span>
+                <span class="section-title-text">Migration Details</span>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="Estimated_Downtime_Hours">Estimated Downtime <span class="hint">hours</span></label>
+                  <input type="number" step="0.1" id="Estimated_Downtime_Hours" placeholder="e.g. 4.5" />
+                </div>
+                <div class="field">
+                  <label for="Estimated_Migration_Cost_USD">Migration Cost <span class="hint">USD</span></label>
+                  <input type="number" id="Estimated_Migration_Cost_USD" placeholder="e.g. 25000" />
+                </div>
+                <div class="field">
+                  <label for="Blast_Radius">Blast Radius</label>
+                  <select id="Blast_Radius">
+                    <option value="">Select</option>
+                    <option>Critical</option>
+                    <option>High</option>
+                    <option>Medium</option>
+                    <option>Low</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Legacy_System">Legacy System</label>
+                  <select id="Legacy_System">
+                    <option value="">Select</option>
+                    <option>Yes</option>
+                    <option>No</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Performance_Constraint">Performance Constraint</label>
+                  <select id="Performance_Constraint">
+                    <option value="">Select</option>
+                    <option>High</option>
+                    <option>Medium</option>
+                    <option>Low</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Migration_Complexity">Migration Complexity</label>
+                  <select id="Migration_Complexity">
+                    <option value="">Select</option>
+                    <option>High</option>
+                    <option>Medium</option>
+                    <option>Low</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="Team_Readiness">Team Readiness</label>
+                  <select id="Team_Readiness">
+                    <option value="">Select</option>
+                    <option>High</option>
+                    <option>Medium</option>
+                    <option>Low</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+
+            <div class="submit-bar">
+              <button type="button" id="resetButton" class="btn btn-ghost">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="1 4 1 10 7 10" />
+                  <path d="M3.51 15a9 9 0 1 0 .49-3.5" />
+                </svg>
+                Reset to Default
+              </button>
+              <button type="submit" id="predictButton" class="btn btn-primary">
+                <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.5">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+                <span class="btn-label">Run Assessment</span>
+                <span class="btn-spinner"></span>
+              </button>
+            </div>
+
+          </form>
+
+          <div class="assess-divider"><span>or score a spreadsheet</span></div>
+
+          <div class="bulk-section">
+            <div class="bulk-header">
+              <div>
+                <div class="bulk-title">CSV / Excel upload</div>
+                <div class="bulk-sub">Each row is scored independently. Supported formats: .csv and .xlsx, max 5 MB.
+                </div>
+              </div>
+              <a href="/static/sample_batch.xlsx" download class="btn btn-ghost btn-sm">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download Sample
+              </a>
+            </div>
+            <div class="bulk-drop" id="bulkDrop">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <p class="bulk-drop-text">Drag and drop your file here, or <label for="bulkFile"
+                  class="bulk-browse">browse</label></p>
+              <p class="bulk-drop-hint">.csv or .xlsx · max 5 MB</p>
+              <input type="file" id="bulkFile" accept=".csv,.xlsx,.xls" class="hidden" />
+            </div>
+            <div id="bulkFileName" class="bulk-filename hidden"></div>
+            <div id="bulkError" class="bulk-error hidden"></div>
+            <div id="bulkResults" class="hidden">
+              <div class="bulk-results-header">
+                <span id="bulkResultCount" class="bulk-result-count"></span>
+                <button type="button" id="bulkExport" class="btn btn-primary btn-sm">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  Export Results
+                </button>
+              </div>
+              <div class="bulk-table-wrap">
+                <table class="bulk-table" id="bulkTable">
+                  <thead id="bulkTableHead"></thead>
+                  <tbody id="bulkTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="statusPanel" class="status-panel">
+            <div class="status-icon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <p class="status-text">Select a scenario above or fill in the form, then click <strong>Run
+                Assessment</strong>.</p>
+          </div>
+
+          <section id="reportSection" class="hidden">
+            <div class="report-topbar">
+              <div class="report-topbar-left">
+                <div class="report-label">Assessment Result</div>
+                <p id="reportTimestamp" class="report-ts"></p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm report-print-btn" onclick="window.print()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 6 2 18 2 18 9" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" />
+                </svg>
+                Print / Export
+              </button>
+            </div>
+            <div id="reportBody" class="report-body"></div>
+          </section>
+
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+               TAB 2 — CRYPTO INVENTORY
+          ═══════════════════════════════════════════════════════════ -->
+        <div id="tab-inventory" class="tab-panel hidden">
+
+          <div class="inv-discovery">
+            <!-- Card 1: Quick Asset Discovery -->
+            <div class="inv-card">
+              <div class="inv-card-header">
+                <div class="inv-card-icon inv-icon-blue">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="inv-card-title">Discover Asset</div>
+                  <div class="inv-card-sub">Probe domain or IP address for cryptography &amp; TLS metadata</div>
+                </div>
+              </div>
+              <div class="discover-input-wrap">
+                <div class="discover-input-row">
+                  <input type="text" id="discoverTarget" class="discover-input" placeholder="Enter domain name or IP address (e.g. google.com or 192.168.1.1)" autocomplete="off" />
+                  <button type="button" id="discoverBtn" class="btn btn-primary btn-sm discover-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <span>Discover Asset</span>
+                    <span class="btn-spinner hidden" id="discoverSpinner"></span>
+                  </button>
+                </div>
+              </div>
+              <div id="discoverStatus" class="hidden"></div>
+            </div>
+
+            <!-- Card 2: Certificate Upload -->
+            <div class="inv-card">
+              <div class="inv-card-header">
+                <div class="inv-card-icon inv-icon-purple">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="inv-card-title">Certificate Upload</div>
+                  <div class="inv-card-sub">Parse a local .pem, .crt, or .cer file</div>
+                </div>
+              </div>
+              <div class="inv-drop" id="certDrop">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>Drop .pem / .crt / .cer here or <label for="certFile" class="bulk-browse">browse</label></span>
+                <input type="file" id="certFile" accept=".pem,.crt,.cer" class="hidden" />
+              </div>
+              <div id="certPreview" class="hidden">
+                <div class="cert-preview-grid" id="certPreviewGrid"></div>
+                <button type="button" id="certSaveBtn" class="btn btn-primary btn-sm cert-save-btn">Save to Inventory</button>
+              </div>
+              <div id="certStatus" class="hidden"></div>
+            </div>
+          </div>
+
+          <!-- Upload Sources & File History Explorer -->
+          <div class="inv-sources-panel">
+            <div class="inv-sources-header">
+              <div>
+                <div class="inv-sources-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  Sources &amp; Targets Filter
+                </div>
+                <div class="inv-sources-sub">Filter inventory by ingestion source or select a target</div>
+              </div>
+              <div class="inv-file-select-wrap">
+                <label for="invFilterFile" class="inv-file-select-label">Target / File:</label>
+                <select id="invFilterFile" class="inv-file-select">
+                  <option value="">All Sources &amp; Targets</option>
+                </select>
+              </div>
+            </div>
+            <div class="inv-source-chips" id="invSourceChips">
+              <button type="button" class="source-chip active" data-source="">
+                All Sources <span class="chip-count" id="countAll">0</span>
+              </button>
+              <button type="button" class="source-chip" data-source="discovery">
+                Discovered <span class="chip-count" id="countDiscovery">0</span>
+              </button>
+              <button type="button" class="source-chip" data-source="certificate">
+                Certificates <span class="chip-count" id="countCert">0</span>
+              </button>
+              <button type="button" class="source-chip" data-source="csv">
+                Spreadsheets <span class="chip-count" id="countCsv">0</span>
+              </button>
+              <button type="button" class="source-chip" data-source="manual">
+                Manual Entries <span class="chip-count" id="countManual">0</span>
+              </button>
+            </div>
+            <div class="inv-file-tags-wrap hidden" id="invFileTagsWrap">
+              <span class="inv-file-tags-label">Quick Filter:</span>
+              <div class="inv-file-tags" id="invFileTags"></div>
+            </div>
+          </div>
+
+          <div class="inv-table-section">
+            <div class="inv-table-header">
+              <div class="inv-table-title">Asset Inventory</div>
+              <div class="inv-filters">
+                <input type="text" id="invSearch" placeholder="Search name / type / algorithm / file…"
+                  class="inv-search" />
+                <select id="invFilterAlgo">
+                  <option value="">All Algorithms</option>
+                </select>
+                <select id="invFilterExpiry">
+                  <option value="">All Expiry</option>
+                  <option value="soon">Expiring in 90 days</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" id="invRefresh" type="button">Refresh</button>
+                <button class="btn btn-danger btn-sm" id="invClearAll" type="button"
+                  title="Clear all inventory records">Clear All</button>
+              </div>
+            </div>
+            <div id="invTableWrap" class="bulk-table-wrap">
+              <table class="bulk-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Asset Name</th>
+                    <th>Type</th>
+                    <th>Algorithm</th>
+                    <th>Key Size</th>
+                    <th>Purpose</th>
+                    <th>Expiry</th>
+                    <th>Source / File</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="invTableBody"></tbody>
+              </table>
+            </div>
+            <div id="invEmpty" class="inv-empty hidden">No matching assets found. Try adjusting your filters or upload a
+              file above.</div>
+            <div id="invPagination" class="inv-pagination hidden">
+              <span id="invPageInfo" class="inv-page-info">Showing 0 of 0 assets</span>
+              <div class="inv-page-nav">
+                <button type="button" class="btn btn-ghost btn-sm" id="invPrevBtn" disabled>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                  Previous
+                </button>
+                <span id="invPageCurrent" class="inv-page-current">Page 1 of 1</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="invNextBtn" disabled>
+                  Next
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Asset & Certificate Inspector Modal -->
+  <div id="assetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalAssetName">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-badge" id="modalAssetTypeBadge">TLS Certificate</span>
+          <h2 class="modal-title" id="modalAssetName">Asset Details</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Close modal">✕</button>
       </div>
-    </header>
-
-    <main class="container main">
-
-      <!-- Hero intro -->
-      <div class="hero">
-        <h1 class="hero-title">Assess Your Quantum Security Risk</h1>
-        <p class="hero-desc">Select a scenario below or fill in your system details. The model will predict your quantum risk score, risk category, and recommend a post-quantum cryptography algorithm.</p>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm" id="modalExportBtn" style="margin-right:auto">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Excel
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="modalCloseBtn2">Close</button>
       </div>
+    </div>
+  </div>
 
-      <!-- Scenario Selector -->
-      <div class="scenarios">
-        <div class="scenarios-label">Quick-start: pick a real-world scenario</div>
-        <div class="scenario-cards">
+  <script>
+    window.APP_CONFIG = { apiBaseUrl: {{ (api_base_url or '')| tojson }} };
+  </script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
 
-          <button class="scenario-card active" data-preset="bank-payment">
-            <div class="scenario-icon scenario-orange">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-            </div>
-            <div class="scenario-body">
-              <div class="scenario-name">Bank Payment</div>
-              <div class="scenario-desc">RSA-2048 payment server, moderate traffic, no legacy system</div>
-            </div>
-          </button>
-
-          <button class="scenario-card" data-preset="app-signing">
-            <div class="scenario-icon scenario-red">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            </div>
-            <div class="scenario-body">
-              <div class="scenario-name">App Code Signing</div>
-              <div class="scenario-desc">Software release server using RSA for code signing, restricted data</div>
-            </div>
-          </button>
-
-          <button class="scenario-card" data-preset="hospital-records">
-            <div class="scenario-icon scenario-orange">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-            </div>
-            <div class="scenario-body">
-              <div class="scenario-name">Hospital Records</div>
-              <div class="scenario-desc">Patient database with legacy encryption and HIPAA compliance</div>
-            </div>
-          </button>
-
-          <button class="scenario-card" data-preset="online-shop">
-            <div class="scenario-icon scenario-yellow">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-            </div>
-            <div class="scenario-body">
-              <div class="scenario-name">Online Shopping</div>
-              <div class="scenario-desc">E-commerce site with standard encryption, good cert health, low traffic</div>
-            </div>
-          </button>
-
-          <button class="scenario-card" data-preset="school-portal">
-            <div class="scenario-icon scenario-green">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            </div>
-            <div class="scenario-body">
-              <div class="scenario-name">School Portal</div>
-              <div class="scenario-desc">Student portal with modern AES-256, fresh cert, very low risk</div>
-            </div>
-          </button>
-
-        </div>
-      </div>
-
-      <!-- Form -->
-      <form id="predictionForm" novalidate>
-
-        <!-- Section 1 -->
-        <details class="form-section" open>
-          <summary class="section-summary">
-            <span class="section-num">1</span>
-            <span class="section-title-text">Cryptographic Information</span>
-            <span class="section-hint">Algorithm, key size, certificate lifecycle</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </summary>
-          <div class="form-grid">
-            <div class="field">
-              <label for="Current_Key_Size">
-                Key Size
-                <span class="quick-fill">
-                  <button type="button" class="chip-btn" data-field="Current_Key_Size" data-val="2048">2048</button>
-                  <button type="button" class="chip-btn" data-field="Current_Key_Size" data-val="4096">4096</button>
-                </span>
-              </label>
-              <input type="number" id="Current_Key_Size" placeholder="e.g. 2048" />
-            </div>
-            <div class="field">
-              <label for="Current_Cryptographic_Algorithm">Algorithm</label>
-              <select id="Current_Cryptographic_Algorithm">
-                <option value="">Select</option>
-                <option>AES-128</option><option>AES-256</option><option>ChaCha20</option>
-                <option>ECC P-256</option><option>ECC P-384</option><option>ECDSA</option>
-                <option>Ed25519</option><option>RSA-2048</option><option>RSA-3072</option><option>RSA-4096</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Crypto_Purpose">Purpose</label>
-              <select id="Crypto_Purpose">
-                <option value="">Select</option>
-                <option>Code Signing</option><option>Data-at-Rest</option><option>Email Security</option>
-                <option>Identity</option><option>PKI</option><option>TLS</option><option>VPN</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Certificate_Age_Days">Certificate Age <span class="hint">days</span></label>
-              <input type="number" id="Certificate_Age_Days" placeholder="e.g. 365" />
-            </div>
-            <div class="field">
-              <label for="Certificate_Expiry_Days">Certificate Expiry <span class="hint">days remaining</span></label>
-              <input type="number" id="Certificate_Expiry_Days" placeholder="e.g. 90" />
-            </div>
-          </div>
-        </details>
-
-        <!-- Section 2 -->
-        <details class="form-section" open>
-          <summary class="section-summary">
-            <span class="section-num">2</span>
-            <span class="section-title-text">System Information</span>
-            <span class="section-hint">Infrastructure, environment, load</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </summary>
-          <div class="form-grid">
-            <div class="field">
-              <label for="Asset_Type">Asset Type</label>
-              <select id="Asset_Type">
-                <option value="">Select</option>
-                <option>API Gateway</option><option>Authentication Server</option><option>Cloud KMS</option>
-                <option>Code Signing Server</option><option>Container Registry</option><option>DNS Server</option>
-                <option>Database</option><option>Email Server</option><option>File Storage</option>
-                <option>HSM</option><option>Identity Service</option><option>Intermediate CA</option>
-                <option>Kubernetes Cluster</option><option>Load Balancer</option><option>Microservice</option>
-                <option>Payment Service</option><option>Root CA</option><option>TLS Certificate</option>
-                <option>VPN Gateway</option><option>Web Server</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Environment">Environment</label>
-              <select id="Environment">
-                <option value="">Select</option>
-                <option>Development</option><option>Staging</option><option>Production</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Cloud_Provider">Cloud Provider</label>
-              <select id="Cloud_Provider">
-                <option value="">Select</option>
-                <option>AWS</option><option>Azure</option><option>GCP</option><option>On-Prem</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Region">Region</label>
-              <select id="Region">
-                <option value="">Select</option>
-                <option>ap-south-1</option><option>ap-southeast-1</option><option>eu-central-1</option>
-                <option>eu-west-1</option><option>on-prem-dc1</option><option>on-prem-dc2</option>
-                <option>on-prem-dc3</option><option>sa-east-1</option><option>us-east-1</option><option>us-west-2</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Operating_System">Operating System</label>
-              <select id="Operating_System">
-                <option value="">Select</option>
-                <option>Container OS (Alpine)</option><option>CoreOS</option><option>Linux (RHEL)</option>
-                <option>Linux (Ubuntu)</option><option>Network Appliance OS</option>
-                <option>Windows Server 2019</option><option>Windows Server 2022</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Internet_Facing">Internet Facing</label>
-              <select id="Internet_Facing">
-                <option value="">Select</option><option>Yes</option><option>No</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Dependency_Count">Dependency Count</label>
-              <input type="number" id="Dependency_Count" placeholder="e.g. 12" />
-            </div>
-            <div class="field">
-              <label for="Daily_Connections">Daily Connections</label>
-              <input type="number" id="Daily_Connections" placeholder="e.g. 50000" />
-            </div>
-            <div class="field">
-              <label for="Daily_Transactions">Daily Transactions</label>
-              <input type="number" id="Daily_Transactions" placeholder="e.g. 10000" />
-            </div>
-          </div>
-        </details>
-
-        <!-- Section 3 -->
-        <details class="form-section" open>
-          <summary class="section-summary">
-            <span class="section-num">3</span>
-            <span class="section-title-text">Business &amp; Security</span>
-            <span class="section-hint">Criticality, compliance, risk history</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </summary>
-          <div class="form-grid">
-            <div class="field">
-              <label for="Business_Unit">Business Unit</label>
-              <select id="Business_Unit">
-                <option value="">Select</option>
-                <option>Cloud Infrastructure</option><option>Customer Support</option><option>Data Platform</option>
-                <option>Engineering</option><option>Finance</option><option>HR</option>
-                <option>Marketing</option><option>Payments</option><option>Retail</option><option>Security</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Criticality">Criticality</label>
-              <select id="Criticality">
-                <option value="">Select</option>
-                <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Business_Impact">Business Impact</label>
-              <select id="Business_Impact">
-                <option value="">Select</option>
-                <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Data_Sensitivity">Data Sensitivity</label>
-              <select id="Data_Sensitivity">
-                <option value="">Select</option>
-                <option>Restricted</option><option>Confidential</option><option>Internal</option><option>Public</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Compliance">Compliance Framework</label>
-              <select id="Compliance">
-                <option value="">Select</option>
-                <option>GDPR</option><option>HIPAA</option><option>ISO27001</option><option>PCI-DSS</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Historical_Security_Incidents">Past Security Incidents</label>
-              <input type="number" id="Historical_Security_Incidents" placeholder="e.g. 3" />
-            </div>
-            <div class="field">
-              <label for="Historical_Upgrade_Success_Rate">Upgrade Success Rate <span class="hint">0.0 – 1.0</span></label>
-              <input type="number" step="0.01" id="Historical_Upgrade_Success_Rate" placeholder="e.g. 0.85" />
-            </div>
-            <div class="field">
-              <label for="Confidentiality_Lifetime_Years">Confidentiality Lifetime <span class="hint">years</span></label>
-              <input type="number" id="Confidentiality_Lifetime_Years" placeholder="e.g. 10" />
-            </div>
-          </div>
-        </details>
-
-        <!-- Section 4 -->
-        <details class="form-section" open>
-          <summary class="section-summary">
-            <span class="section-num">4</span>
-            <span class="section-title-text">Migration Details</span>
-            <span class="section-hint">Cost, complexity, team readiness</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </summary>
-          <div class="form-grid">
-            <div class="field">
-              <label for="Estimated_Downtime_Hours">Estimated Downtime <span class="hint">hours</span></label>
-              <input type="number" step="0.1" id="Estimated_Downtime_Hours" placeholder="e.g. 4.5" />
-            </div>
-            <div class="field">
-              <label for="Estimated_Migration_Cost_USD">Migration Cost <span class="hint">USD</span></label>
-              <input type="number" id="Estimated_Migration_Cost_USD" placeholder="e.g. 25000" />
-            </div>
-            <div class="field">
-              <label for="Blast_Radius">Blast Radius</label>
-              <select id="Blast_Radius">
-                <option value="">Select</option>
-                <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Legacy_System">Legacy System</label>
-              <select id="Legacy_System">
-                <option value="">Select</option><option>Yes</option><option>No</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Performance_Constraint">Performance Constraint</label>
-              <select id="Performance_Constraint">
-                <option value="">Select</option>
-                <option>High</option><option>Medium</option><option>Low</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Migration_Complexity">Migration Complexity</label>
-              <select id="Migration_Complexity">
-                <option value="">Select</option>
-                <option>High</option><option>Medium</option><option>Low</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="Team_Readiness">Team Readiness</label>
-              <select id="Team_Readiness">
-                <option value="">Select</option>
-                <option>High</option><option>Medium</option><option>Low</option>
-              </select>
-            </div>
-          </div>
-        </details>
-
-        <!-- Submit bar -->
-        <div class="submit-bar">
-          <button type="button" id="resetButton" class="btn btn-ghost">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
-            Reset to Default
-          </button>
-          <button type="submit" id="predictButton" class="btn btn-primary">
-            <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span class="btn-label">Run Assessment</span>
-            <span class="btn-spinner"></span>
-          </button>
-        </div>
-
-      </form>
-
-      <!-- Bulk Upload -->
-      <div class="bulk-section">
-        <div class="bulk-header">
-          <div>
-            <div class="bulk-title">Bulk Assessment via Excel</div>
-            <div class="bulk-sub">Upload an Excel file with multiple assets — the model will predict all three outputs for each row.</div>
-          </div>
-          <a href="/static/sample_batch.xlsx" download class="btn btn-ghost btn-sm">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Download Sample
-          </a>
-        </div>
-        <div class="bulk-drop" id="bulkDrop">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p class="bulk-drop-text">Drag &amp; drop your Excel file here, or <label for="bulkFile" class="bulk-browse">browse</label></p>
-          <p class="bulk-drop-hint">.xlsx files only · max 5 MB</p>
-          <input type="file" id="bulkFile" accept=".xlsx" class="hidden" />
-        </div>
-        <div id="bulkFileName" class="bulk-filename hidden"></div>
-        <div id="bulkError" class="bulk-error hidden"></div>
-        <div id="bulkResults" class="hidden">
-          <div class="bulk-results-header">
-            <span id="bulkResultCount" class="bulk-result-count"></span>
-            <button type="button" id="bulkExport" class="btn btn-primary btn-sm">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Export Results
-            </button>
-          </div>
-          <div class="bulk-table-wrap">
-            <table class="bulk-table" id="bulkTable">
-              <thead id="bulkTableHead"></thead>
-              <tbody id="bulkTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Status / Error panel -->
-      <div id="statusPanel" class="status-panel">
-        <div class="status-icon">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </div>
-        <p class="status-text">Select a scenario above or fill in the form, then click <strong>Run Assessment</strong>.</p>
-      </div>
-
-      <!-- Result Report -->
-      <section id="reportSection" class="hidden">
-        <div class="report-topbar">
-          <div class="report-topbar-left">
-            <div class="report-label">Assessment Result</div>
-            <p id="reportTimestamp" class="report-ts"></p>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            Print / Export
-          </button>
-        </div>
-        <div id="reportBody" class="report-body"></div>
-      </section>
-
-    </main>
-
-    <footer class="footer">
-      <div class="container footer-inner">
-        <span>© 2025 QSecure Platform</span>
-        <span>NIST PQC Compliant · Model1 Active</span>
-      </div>
-    </footer>
-
-    <script>
-      window.APP_CONFIG = { apiBaseUrl: {{ (api_base_url or '')|tojson }} };
-    </script>
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
-  </body>
 </html>

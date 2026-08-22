@@ -1,0 +1,73 @@
+/* ── Badges & Tags ── */
+.badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.badge-critical { background: var(--red-bg);    color: var(--red-text);    border-color: var(--red-border); }
+.badge-high     { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
+.badge-medium   { background: var(--yellow-bg); color: var(--yellow-text); border-color: var(--yellow-border); }
+.badge-low      { background: var(--green-bg);  color: var(--green-text);  border-color: var(--green-border); }
+
+/* Tags */
+.tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid;
+}
+
+.tag-red    { background: var(--red-bg);    color: var(--red-text);    border-color: var(--red-border); }
+.tag-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
+.tag-yellow { background: var(--yellow-bg); color: var(--yellow-text); border-color: var(--yellow-border); }
+.tag-green  { background: var(--green-bg);  color: var(--green-text);  border-color: var(--green-border); }
+.tag-gray   { background: var(--surface-2); color: var(--text-muted);  border-color: var(--border); }
+
+/* Source badges in inventory */
+.inv-source-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.src-manual      { background: var(--primary-light); color: var(--primary);    border-color: var(--primary-border); }
+.src-csv         { background: var(--green-bg);       color: var(--green-text); border-color: var(--green-border); }
+.src-certificate { background: #f5f3ff;               color: #7c3aed;           border-color: #ddd6fe; }
+
+/* Status panel */
+.status-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 52px 24px;
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.status-icon { color: var(--text-dim); }
+
+.status-text {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  max-width: 46ch;
+  line-height: 1.65;
+}
+
+.status-panel.error {
+  border-color: var(--red-border);
+  background: var(--red-bg);
+}
+.status-panel.error .status-icon { color: var(--red); }
+.status-panel.error .status-text { color: var(--red-text); }
