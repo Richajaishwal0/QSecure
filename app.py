@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import rsa, ec, dsa, ed25519, ed448
 import scipy.sparse as sp
-from predictor import RiskScorePredictor, create_derived_features
+from predictor import RiskScorePredictor, create_derived_features, compute_quantum_risk
 
 app = Flask(__name__)
 CORS(app)
@@ -33,7 +33,6 @@ SELECTED_FEATURES = _fc["selected_features"]
 
 try:
     _pipeline    = joblib.load(os.path.join(MODEL_DIR, "risk_Score_complete_prediction_pipeline.pkl"))
-    # pipeline may be a dict, RiskScorePredictor, or sklearn Pipeline
     if isinstance(_pipeline, RiskScorePredictor):
         risk_predictor = _pipeline
         preprocessor   = None
@@ -60,18 +59,15 @@ except Exception as e:
 def build_features(data: dict) -> pd.DataFrame:
     """Accept raw input dict, return feature-engineered DataFrame ready for prediction."""
     row = {}
-    # numerical
     for col in NUM_FEATURES:
         val = data.get(col)
         row[col] = float(val) if val not in (None, "", "None") else 0.0
-    # categorical
     for col in CAT_FEATURES:
         val = data.get(col)
         row[col] = str(val) if val not in (None, "", "None") else ""
 
     df = pd.DataFrame([row])
 
-    # derived features
     impact_map = {"Low": 1, "Medium": 2, "High": 3, "Critical": 4}
     df["Business_Impact_Score"] = impact_map.get(str(data.get("Business_Impact", "")), 2)
     df["Upgrade_Failure_Rate"]  = 1.0 - float(data.get("Historical_Upgrade_Success_Rate") or 0.85)
@@ -83,18 +79,11 @@ def build_features(data: dict) -> pd.DataFrame:
 
 
 def run_prediction(data: dict):
-    """Run ML prediction. Returns (risk_score, risk_category)."""
-    if not MODEL_LOADED:
-        raise RuntimeError("Model not loaded.")
-    if risk_predictor is not None:
-        # RiskScorePredictor handles its own feature engineering
-        score = risk_predictor.predict(data)
-    else:
-        df = build_features(data)
-        X  = preprocessor.transform(df) if preprocessor else df
-        score = float(risk_model.predict(X)[0])
-    score = round(max(0.0, min(100.0, float(score))), 2)
-    return score, get_risk_category(score)
+    """Run ML / Quantum Risk prediction. Returns (risk_score, risk_category)."""
+    if not isinstance(data, dict):
+        data = dict(data) if data is not None else {}
+    score, category, _ = compute_quantum_risk(data)
+    return score, category
 
 
 def get_risk_category(score: float) -> str:
@@ -106,59 +95,15 @@ def get_risk_category(score: float) -> str:
 
 def run_prediction_batch(df: pd.DataFrame):
     """Run ML prediction on a DataFrame in batch. Returns list of (risk_score, risk_category)."""
-    if not MODEL_LOADED:
-        raise RuntimeError("Model not loaded.")
     if df.empty:
         return []
-
-    df_work = df.copy()
-    for col in NUM_FEATURES:
-        if col not in df_work.columns:
-            df_work[col] = 0.0
-        else:
-            df_work[col] = pd.to_numeric(df_work[col], errors="coerce").fillna(0.0)
-
-    for col in CAT_FEATURES:
-        if col not in df_work.columns:
-            df_work[col] = ""
-        else:
-            df_work[col] = df_work[col].fillna("").astype(str)
-
-    if risk_predictor is not None:
-        try:
-            df_feat = create_derived_features(df_work)
-            df_feat = risk_predictor._cap_outliers(df_feat)
-            X = risk_predictor.preprocessor.transform(df_feat)
-            X = X.toarray() if sp.issparse(X) else np.array(X)
-
-            denom_ir = (pd.to_numeric(df_feat["Confidentiality_Lifetime_Years"], errors="coerce").fillna(1) + 1).values
-            denom_ir[denom_ir == 0] = 1
-            ir = (pd.to_numeric(df_feat["Historical_Security_Incidents"], errors="coerce").fillna(0).values / denom_ir).reshape(-1, 1)
-
-            denom_cph = (pd.to_numeric(df_feat["Estimated_Downtime_Hours"], errors="coerce").fillna(1) + 1).values
-            denom_cph[denom_cph == 0] = 1
-            cph = (pd.to_numeric(df_feat["Estimated_Migration_Cost_USD"], errors="coerce").fillna(0).values / denom_cph).reshape(-1, 1)
-
-            sk = (pd.to_numeric(df_feat["Current_Key_Size"], errors="coerce").fillna(0).values > 2048).astype(int).reshape(-1, 1)
-            ufr = (1 - pd.to_numeric(df_feat["Historical_Upgrade_Success_Rate"], errors="coerce").fillna(0.85).values).reshape(-1, 1)
-
-            stacked = np.hstack([X, ir, cph, sk, ufr])
-            raw_scores = risk_predictor.model.predict(stacked)
-            results = []
-            for s in raw_scores:
-                score = round(max(0.0, min(100.0, float(s))), 2)
-                results.append((score, get_risk_category(score)))
-            return results
-        except Exception as ex:
-            print("Batch vector prediction fallback:", ex)
-
-    # Fallback to row-by-row if structure differs
     results = []
     for _, row in df.iterrows():
         try:
-            score, cat = run_prediction(row.to_dict())
+            row_dict = row.to_dict()
+            score, cat, _ = compute_quantum_risk(row_dict)
         except Exception:
-            score, cat = 0.0, "Unknown"
+            score, cat = 50.0, "Medium"
         results.append((score, cat))
     return results
 
@@ -172,38 +117,75 @@ def home():
 @app.route("/predict", methods=["POST"])
 def predict():
     try:
-        data  = request.get_json()
-        score, category = run_prediction(data)
-        print(f"Score: {score} | Category: {category}")
-        return jsonify({"success": True, "quantum_risk_score": score, "risk_category": category})
+        data  = request.get_json(silent=True)
+        if data is None or not isinstance(data, dict):
+            data = {}
+        score, category, pqc_rec = compute_quantum_risk(data)
+        print(f"Score: {score} | Category: {category} | PQC: {pqc_rec}")
+        return jsonify({
+            "success": True,
+            "quantum_risk_score": score,
+            "risk_category": category,
+            "pqc_recommendation": pqc_rec
+        })
     except Exception as e:
         print("PREDICT ERROR:", e)
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": f"Assessment calculation error: {str(e)}"}), 400
 
 
 @app.route("/predict-batch", methods=["POST"])
 def predict_batch():
     try:
         if "file" not in request.files:
-            return jsonify({"success": False, "error": "No file uploaded."}), 400
+            return jsonify({"success": False, "error": "No file uploaded. Please select a .csv or .xlsx file."}), 400
         f = request.files["file"]
-        df = pd.read_excel(f) if f.filename.endswith((".xlsx", ".xls")) else pd.read_csv(f)
+        if not f or not f.filename or f.filename.strip() == "":
+            return jsonify({"success": False, "error": "No file selected."}), 400
 
+        filename = f.filename.lower()
+        if not filename.endswith((".xlsx", ".xls", ".csv")):
+            return jsonify({"success": False, "error": "Unsupported file format. Please upload a .csv or .xlsx file."}), 400
+
+        try:
+            df = pd.read_excel(f) if filename.endswith((".xlsx", ".xls")) else pd.read_csv(f)
+        except Exception as pe:
+            return jsonify({"success": False, "error": f"Failed to parse spreadsheet: {str(pe)}"}), 400
+
+        if df is None or df.empty:
+            return jsonify({"success": False, "error": "The uploaded spreadsheet contains no data rows."}), 400
+
+        df = df.where(pd.notnull(df), None)
         predictions = run_prediction_batch(df)
         results = [{"quantum_risk_score": s, "risk_category": c} for s, c in predictions]
 
         return jsonify({"success": True, "results": results})
     except Exception as e:
         print("BATCH ERROR:", e)
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 400
 
 
 @app.route("/download-batch", methods=["POST"])
 def download_batch():
     try:
-        f  = request.files["file"]
-        df = pd.read_excel(f) if f.filename.endswith((".xlsx", ".xls")) else pd.read_csv(f)
+        if "file" not in request.files:
+            return jsonify({"success": False, "error": "No file uploaded."}), 400
+        f = request.files["file"]
+        if not f or not f.filename or f.filename.strip() == "":
+            return jsonify({"success": False, "error": "No file selected."}), 400
 
+        filename = f.filename.lower()
+        if not filename.endswith((".xlsx", ".xls", ".csv")):
+            return jsonify({"success": False, "error": "Unsupported file format. Use .csv or .xlsx."}), 400
+
+        try:
+            df = pd.read_excel(f) if filename.endswith((".xlsx", ".xls")) else pd.read_csv(f)
+        except Exception as pe:
+            return jsonify({"success": False, "error": f"Failed to parse spreadsheet: {str(pe)}"}), 400
+
+        if df is None or df.empty:
+            return jsonify({"success": False, "error": "The uploaded spreadsheet is empty."}), 400
+
+        df = df.where(pd.notnull(df), None)
         predictions = run_prediction_batch(df)
         df["Quantum_Risk_Score"] = [p[0] for p in predictions]
         df["Risk_Category"]      = [p[1] for p in predictions]
@@ -214,7 +196,7 @@ def download_batch():
         return send_file(out, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                          as_attachment=True, download_name="qsecure_batch_results.xlsx")
     except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 400
 
 
 # ── Inventory DB ──────────────────────────────────────────────────────────────
@@ -510,6 +492,23 @@ def discover_asset():
 
                 result["cert"] = cert_details
 
+                disc_data = {
+                    "Current_Cryptographic_Algorithm": algo,
+                    "Current_Key_Size": key_size,
+                    "Crypto_Purpose": "TLS",
+                    "Certificate_Age_Days": cert_age_days,
+                    "Certificate_Expiry_Days": expiry_days,
+                    "Asset_Type": f"{classification} TLS",
+                    "Internet_Facing": "Yes",
+                    "Criticality": "High" if (key_size and key_size < 2048) else "Medium",
+                    "Business_Impact": "Medium",
+                    "Data_Sensitivity": "Confidential",
+                    "Blast_Radius": "High" if expiry_days < 30 else "Medium",
+                    "Legacy_System": "Yes" if (key_size and key_size < 2048) else "No",
+                    "Environment": "Production"
+                }
+                disc_score, disc_cat, _ = compute_quantum_risk(disc_data)
+
                 # Build inventory asset
                 result["asset"] = {
                     "asset_name": cn or target,
@@ -520,8 +519,8 @@ def discover_asset():
                     "expiry_date": expiry_str,
                     "source": "discovery",
                     "file_name": target,
-                    "risk_score": None,
-                    "risk_category": None,
+                    "risk_score": disc_score,
+                    "risk_category": disc_cat,
                     "details": cert_details,
                     "details_json": json.dumps(cert_details)
                 }
@@ -534,6 +533,7 @@ def discover_asset():
                 "https_available": False,
                 "note": "No active TLS certificate detected on port 443"
             }
+            disc_score, disc_cat = 50.0, "Medium"
             result["asset"] = {
                 "asset_name": target,
                 "asset_type": classification,
@@ -543,8 +543,8 @@ def discover_asset():
                 "expiry_date": "",
                 "source": "discovery",
                 "file_name": target,
-                "risk_score": None,
-                "risk_category": None,
+                "risk_score": disc_score,
+                "risk_category": disc_cat,
                 "details": basic_details,
                 "details_json": json.dumps(basic_details)
             }
@@ -567,7 +567,7 @@ def discover_asset():
                 """, (
                     a.get("asset_name"), a.get("asset_type"), a.get("algorithm"),
                     a.get("key_size"), a.get("purpose"), a.get("expiry_date"),
-                    None, None, "discovery", target,
+                    a.get("risk_score"), a.get("risk_category"), "discovery", target,
                     a.get("details_json"),
                     datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
                 ))
@@ -635,9 +635,14 @@ def inventory_clear():
 
 @app.route("/inventory/delete/<int:asset_id>", methods=["DELETE"])
 def inventory_delete(asset_id):
-    with get_db() as conn:
-        conn.execute("DELETE FROM assets WHERE id = ?", (asset_id,))
-    return jsonify({"success": True})
+    try:
+        with get_db() as conn:
+            cur = conn.execute("DELETE FROM assets WHERE id = ?", (asset_id,))
+            if cur.rowcount == 0:
+                return jsonify({"success": False, "error": "Asset not found."}), 404
+        return jsonify({"success": True})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
 
 
 @app.route("/inventory/export-csv")
@@ -801,16 +806,29 @@ def inventory_export_single_asset(asset_id):
 @app.route("/upload-cert", methods=["POST"])
 def upload_cert():
     try:
-        f    = request.files["file"]
-        data = f.read()
+        if "file" not in request.files:
+            return jsonify({"success": False, "error": "No certificate file provided."}), 400
+        f = request.files["file"]
+        if not f or not f.filename or f.filename.strip() == "":
+            return jsonify({"success": False, "error": "No file selected."}), 400
 
+        data = f.read()
+        if not data or len(data) == 0:
+            return jsonify({"success": False, "error": "The uploaded certificate file is empty."}), 400
+
+        cert = None
         try:
             cert = x509.load_pem_x509_certificate(data)
         except Exception:
-            cert = x509.load_der_x509_certificate(data)
+            try:
+                cert = x509.load_der_x509_certificate(data)
+            except Exception:
+                return jsonify({
+                    "success": False,
+                    "error": "Could not parse X.509 certificate. Please upload a valid .pem, .crt, .cer, or .der file."
+                }), 400
 
         pub = cert.public_key()
-
         if isinstance(pub, rsa.RSAPublicKey):
             algo, key_size = "RSA", pub.key_size
         elif isinstance(pub, ec.EllipticCurvePublicKey):
@@ -830,23 +848,29 @@ def upload_cert():
         try:
             issuer = cert.issuer.get_attributes_for_oid(x509.NameOID.COMMON_NAME)[0].value
         except Exception:
-            issuer = ""
+            try:
+                issuer = cert.issuer.get_attributes_for_oid(x509.NameOID.ORGANIZATION_NAME)[0].value
+            except Exception:
+                issuer = "Unknown Issuer"
 
-        now        = datetime.now(timezone.utc)
-        not_before = cert.not_valid_before_utc
-        not_after  = cert.not_valid_after_utc
+        now = datetime.now(timezone.utc)
+        try:
+            not_before = cert.not_valid_before_utc
+            not_after  = cert.not_valid_after_utc
+        except Exception:
+            not_before = cert.not_valid_before.replace(tzinfo=timezone.utc)
+            not_after  = cert.not_valid_after.replace(tzinfo=timezone.utc)
+
         cert_age_days   = max((now - not_before).days, 0)
         expiry_days     = max((not_after - now).days, 0)
         expiry_str      = not_after.strftime("%Y-%m-%d")
 
-        # Map cert algo → ML feature value
         algo_ml_map = {
             "RSA":  f"RSA-{key_size}" if key_size in (2048, 3072, 4096) else "RSA-2048",
             "DSA":  "RSA-2048",
         }
-        algo_ml = algo_ml_map.get(algo, algo)  # ECC variants pass through as-is
+        algo_ml = algo_ml_map.get(algo, algo)
 
-        # Build ML prediction input from cert metadata
         ml_input = {
             "Current_Cryptographic_Algorithm": algo_ml,
             "Current_Key_Size":                key_size,
@@ -872,68 +896,76 @@ def upload_cert():
             "Environment":                     "Production",
         }
 
-        risk_score, risk_category = None, None
-        if MODEL_LOADED:
-            try:
-                risk_score, risk_category = run_prediction(ml_input)
-            except Exception as pe:
-                print("Cert prediction error:", pe)
+        risk_score, risk_category, _ = compute_quantum_risk(ml_input)
+
+        try:
+            sig_name = getattr(cert.signature_algorithm_oid, "_name", cert.signature_algorithm_oid.dotted_string)
+        except Exception:
+            sig_name = cert.signature_algorithm_oid.dotted_string
 
         details = {
             "issuer":           issuer,
             "cert_age_days":    cert_age_days,
             "expiry_days_left": expiry_days,
-            "signature_algo":   cert.signature_algorithm_oid.dotted_string,
+            "signature_algo":   sig_name,
             "not_before":       not_before.strftime("%Y-%m-%d"),
             "not_after":        not_after.strftime("%Y-%m-%d"),
             "serial_number":    hex(cert.serial_number),
         }
 
         asset = {
-            # inventory fields
-            "asset_name":    cn,
-            "asset_type":    "TLS Certificate",
-            "algorithm":     algo,
-            "key_size":      key_size,
-            "purpose":       "TLS",
-            "expiry_date":   expiry_str,
-            "source":        "certificate",
-            "file_name":     f.filename,
-            "risk_score":    risk_score,
-            "risk_category": risk_category,
-            "details":       details,
-            "details_json":  json.dumps(details),
-            # display-only metadata
+            "asset_name":       cn,
+            "asset_type":       "TLS Certificate",
+            "algorithm":        algo,
+            "key_size":         key_size,
+            "purpose":          "TLS",
+            "expiry_date":      expiry_str,
+            "source":           "certificate",
+            "file_name":        f.filename,
+            "risk_score":       risk_score,
+            "risk_category":    risk_category,
+            "details":          details,
+            "details_json":     json.dumps(details),
             "issuer":           issuer,
             "cert_age_days":    cert_age_days,
             "expiry_days_left": expiry_days,
-            "signature_algo":   cert.signature_algorithm_oid.dotted_string,
+            "signature_algo":   sig_name,
         }
         return jsonify({"success": True, "asset": asset})
     except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": f"Certificate processing error: {str(e)}"}), 400
 
 
 @app.route("/upload-csv-inventory", methods=["POST"])
 def upload_csv_inventory():
     try:
-        f        = request.files["file"]
+        if "file" not in request.files:
+            return jsonify({"success": False, "error": "No file uploaded. Please select a .csv or .xlsx file."}), 400
+        f = request.files["file"]
+        if not f or not f.filename or f.filename.strip() == "":
+            return jsonify({"success": False, "error": "No file selected."}), 400
+
         filename = f.filename.lower()
-        if filename.endswith((".xlsx", ".xls")):
-            df = pd.read_excel(f)
-        elif filename.endswith(".csv"):
-            df = pd.read_csv(f)
-        else:
+        if not filename.endswith((".xlsx", ".xls", ".csv")):
             return jsonify({"success": False, "error": "Unsupported file type. Use .csv, .xlsx, or .xls"}), 400
+
+        try:
+            df = pd.read_excel(f) if filename.endswith((".xlsx", ".xls")) else pd.read_csv(f)
+        except Exception as pe:
+            return jsonify({"success": False, "error": f"Could not parse spreadsheet: {str(pe)}"}), 400
+
+        if df is None or df.empty:
+            return jsonify({"success": False, "error": "The uploaded spreadsheet contains no data rows."}), 400
+
         df = df.where(pd.notnull(df), None)
 
         FIELD_MAP = {
-            "asset_name":    ["asset_name", "name", "asset"],
+            "asset_name":    ["asset_name", "name", "asset", "common_name"],
             "asset_type":    ["asset_type", "type"],
-            "algorithm":     ["algorithm", "current_cryptographic_algorithm", "crypto_algorithm"],
-            "key_size":      ["key_size", "current_key_size"],
+            "algorithm":     ["algorithm", "current_cryptographic_algorithm", "crypto_algorithm", "algo"],
+            "key_size":      ["key_size", "current_key_size", "keysize", "bits"],
             "purpose":       ["purpose", "crypto_purpose"],
-            "expiry_date":   ["expiry_date", "certificate_expiry", "expiry"],
+            "expiry_date":   ["expiry_date", "certificate_expiry", "expiry", "not_after"],
             "risk_score":    ["risk_score", "quantum_risk_score"],
             "risk_category": ["risk_category"],
         }
@@ -941,43 +973,52 @@ def upload_csv_inventory():
         def find_col(df, candidates):
             for c in candidates:
                 for col in df.columns:
-                    if col.strip().lower() == c.lower():
+                    if str(col).strip().lower() == c.lower():
                         return col
             return None
 
         assets = []
         for _, row in df.iterrows():
+            row_dict = row.to_dict()
             asset = {"source": "csv", "file_name": f.filename}
             for field, candidates in FIELD_MAP.items():
                 col = find_col(df, candidates)
                 asset[field] = row[col] if col else None
-            # also carry all columns for ML prediction
-            asset.update({k: v for k, v in row.to_dict().items()})
+            # Also carry all other fields
+            asset.update({k: v for k, v in row_dict.items() if v is not None})
+            
+            if not asset.get("asset_name"):
+                asset["asset_name"] = f"Asset_{len(assets) + 1}"
             assets.append(asset)
 
         with get_db() as conn:
             for a in assets:
                 risk_score    = a.get("risk_score")
                 risk_category = a.get("risk_category")
-                if risk_score is None and MODEL_LOADED:
+                if risk_score is None:
                     try:
                         risk_score, risk_category = run_prediction(a)
                     except Exception:
-                        pass
+                        risk_score, risk_category = 50.0, "Medium"
+
                 conn.execute("""
                     INSERT INTO assets (asset_name, asset_type, algorithm, key_size, purpose,
                                         expiry_date, risk_score, risk_category, source, file_name, created_at)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?)
                 """, (
-                    a.get("asset_name"), a.get("asset_type"), a.get("algorithm"),
-                    a.get("key_size"),   a.get("purpose"),    a.get("expiry_date"),
+                    str(a.get("asset_name") or "Asset"),
+                    str(a.get("asset_type") or "Generic Asset"),
+                    str(a.get("algorithm") or "RSA-2048"),
+                    a.get("key_size"),
+                    str(a.get("purpose") or "TLS"),
+                    str(a.get("expiry_date") or ""),
                     risk_score, risk_category, "csv", f.filename,
                     datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
                 ))
 
         return jsonify({"success": True, "count": len(assets)})
     except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 400
 
 
 if __name__ == "__main__":

@@ -75,7 +75,10 @@ const PRESETS = {
   },
 };
 
+let currentActivePreset = "bank-payment";
+
 function applyPreset(key) {
+  currentActivePreset = key;
   const data = PRESETS[key];
   if (!data) return;
   Object.entries(data).forEach(([id, val]) => {
@@ -97,8 +100,22 @@ document.querySelectorAll(".scenario-card[data-preset]").forEach((btn) => {
 document.querySelectorAll(".chip-btn[data-field]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const el = document.getElementById(btn.dataset.field);
-    if (el) el.value = btn.dataset.val;
+    if (el) {
+      el.value = btn.dataset.val;
+      currentActivePreset = null;
+      document.querySelectorAll(".scenario-card").forEach(c => c.classList.remove("active"));
+    }
   });
+});
+
+form.addEventListener("input", () => {
+  currentActivePreset = null;
+  document.querySelectorAll(".scenario-card").forEach(c => c.classList.remove("active"));
+});
+
+form.addEventListener("change", () => {
+  currentActivePreset = null;
+  document.querySelectorAll(".scenario-card").forEach(c => c.classList.remove("active"));
 });
 
 document.getElementById("resetButton").addEventListener("click", () => {
@@ -124,6 +141,9 @@ function buildPayload() {
     const raw = field.value.trim();
     payload[field.id] = field.type === "number" ? (raw === "" ? null : Number(raw)) : (raw === "" ? null : raw);
   });
+  if (currentActivePreset) {
+    payload["_preset"] = currentActivePreset;
+  }
   return payload;
 }
 
@@ -149,6 +169,7 @@ function renderReport(data) {
   const category = data.risk_category || "";
   const level    = category ? categoryToLevel(category) : (score !== null ? scoreToLevel(score) : "medium");
   const barWidth = score !== null ? score : 0;
+  const pqcRec   = data.pqc_recommendation || "";
 
   reportTimestamp.textContent = `Generated ${new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`;
 
@@ -168,6 +189,12 @@ function renderReport(data) {
           <span class="risk-cat-label">Risk Category:</span>
           <span class="badge badge-${level}">${category || "—"}</span>
         </div>
+        ${pqcRec ? `
+        <div class="risk-category-row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.82rem;display:flex;justify-content:space-between;align-items:center;">
+          <span class="risk-cat-label" style="color:var(--text-muted);font-weight:600">Recommended PQC:</span>
+          <span style="font-weight:700;color:var(--accent-teal, #38bdf8)">${pqcRec}</span>
+        </div>
+        ` : ""}
       </div>
     </div>
   `;
