@@ -26,15 +26,14 @@
 }
 
 .brand-icon {
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  width: 34px;
+  height: 34px;
+  background: #2563eb;
   color: #fff;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
 }
 
 .brand-name {
@@ -74,25 +73,26 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: none;
-  border-radius: var(--radius);
+  border-radius: 7px;
   background: transparent;
   color: var(--sidebar-text);
   font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.14s, color 0.14s;
 }
 
-.nav-item svg { flex-shrink: 0; opacity: 0.85; }
-.nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #f8fafc; }
+.nav-item svg { flex-shrink: 0; opacity: 0.8; }
+.nav-item:hover { background: rgba(255, 255, 255, 0.06); color: #f8fafc; }
 .nav-item.active {
-  background: rgba(37, 99, 235, 0.18);
-  color: #fff;
-  box-shadow: inset 3px 0 0 #3b82f6;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: none;
 }
 .nav-item.active svg { opacity: 1; }
 
@@ -118,8 +118,7 @@
   top: 0;
   z-index: 80;
   height: var(--topbar-height);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
+  background: #ffffff;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;

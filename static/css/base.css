@@ -1,14 +1,15 @@
 /* ── CSS Variables & Reset ── */
 :root {
-  --bg: #f4f6f9;
+  --bg: #f8fafc;
   --surface: #ffffff;
   --surface-2: #f8fafc;
-  --border: #e2e8f0;
+  --border: #e5e7eb;
+  --border-subtle: #f1f5f9;
   --border-focus: #2563eb;
 
-  --sidebar: #0b1220;
-  --sidebar-2: #111827;
-  --sidebar-border: #1e293b;
+  --sidebar: #0c1629;
+  --sidebar-2: #111c33;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-text: #cbd5e1;
   --sidebar-muted: #64748b;
 
@@ -24,7 +25,7 @@
   --red: #dc2626;
   --red-bg: #fef2f2;
   --red-border: #fecaca;
-  --red-text: #991b1b;
+  --red-text: #b91c1c;
 
   --orange: #c2410c;
   --orange-bg: #fff7ed;
@@ -36,20 +37,20 @@
   --yellow-border: #fde68a;
   --yellow-text: #92400e;
 
-  --green: #15803d;
+  --green: #16a34a;
   --green-bg: #f0fdf4;
   --green-border: #bbf7d0;
-  --green-text: #14532d;
+  --green-text: #15803d;
 
   --radius-sm: 6px;
   --radius: 8px;
-  --radius-lg: 12px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --radius-lg: 10px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
 
-  --sidebar-width: 248px;
-  --topbar-height: 64px;
+  --sidebar-width: 244px;
+  --topbar-height: 60px;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

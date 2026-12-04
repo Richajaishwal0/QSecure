@@ -106,6 +106,97 @@ def create_derived_features(df):
     return df
 
 
+def select_single_pqc_replacement(
+    algorithm: str,
+    key_size=None,
+    purpose: str = "TLS",
+    is_signature: bool = False,
+    data_sensitivity: str = "Confidential",
+    criticality: str = "Medium",
+    environment: str = "Production",
+) -> str:
+    """
+    Select exactly one NIST PQC (or quantum-safe symmetric/hash) replacement algorithm
+    for a single cryptographic algorithm/component based on its cryptographic purpose
+    and security requirements. Never returns combined alternatives.
+    """
+    algo_u = normalize_text(algorithm, "").upper()
+    purp_l = normalize_text(purpose, "TLS").lower()
+    sens_l = normalize_text(data_sensitivity, "Confidential").lower()
+    crit_l = normalize_text(criticality, "Medium").lower()
+    env_l = normalize_text(environment, "Production").lower()
+
+    try:
+        ks = int(float(key_size)) if key_size not in (None, "", 0, "0") else 0
+    except (ValueError, TypeError):
+        ks = 0
+
+    high_sec = (
+        "restrict" in sens_l
+        or "top secret" in sens_l
+        or "crit" in crit_l
+        or ks >= 4096
+        or "P-521" in algo_u
+        or "SECP521" in algo_u
+        or "ED448" in algo_u
+        or "SHA512" in algo_u
+        or "SHA-512" in algo_u
+    )
+    low_sec = (
+        ("dev" in env_l or "test" in env_l or "internal" in sens_l or "public" in sens_l)
+        and "crit" not in crit_l
+        and "high" not in crit_l
+    )
+
+    if any(k in algo_u for k in ("ML-KEM", "KYBER", "ML-DSA", "DILITHIUM", "SLH-DSA", "SPHINCS", "FALCON")):
+        return normalize_text(algorithm, "ML-KEM-768")
+
+    # Symmetric & legacy block/stream ciphers
+    if "AES" in algo_u:
+        return "AES-256-GCM" if "GCM" in algo_u else "AES-256"
+    if "CHACHA" in algo_u:
+        return "ChaCha20-Poly1305"
+    if any(k in algo_u for k in ("DES", "3DES", "TRIPLE-DES", "RC4")):
+        return "AES-256-GCM"
+
+    # Standalone hashes (exclude signature identifiers like sha256WithRSAEncryption)
+    if "SHA" in algo_u and "WITH" not in algo_u and "RSA" not in algo_u and "ECDSA" not in algo_u:
+        if "512" in algo_u:
+            return "SHA-512"
+        if "384" in algo_u:
+            return "SHA-384"
+        return "SHA-256"
+    if "MD5" in algo_u and "WITH" not in algo_u:
+        return "SHA-256"
+
+    sig_algo_hit = any(k in algo_u for k in ("ECDSA", "ED25519", "ED448", "DSA", "WITH"))
+    sig_purpose_hit = is_signature or any(
+        k in purp_l for k in ("sign", "signature", "pki", "identity", "cert auth", "code signing")
+    )
+    kex_algo_hit = any(k in algo_u for k in ("ECDH", "ECDHE", "DHE", "DIFFIE", "X25519", "X448", "KEM")) or algo_u == "DH"
+    kex_purpose_hit = any(
+        k in purp_l for k in ("key exchange", "key establishment", "kem", "encap", "tls", "vpn", "encrypt", "data-at-rest", "storage")
+    )
+
+    if sig_algo_hit or (sig_purpose_hit and not kex_algo_hit):
+        if high_sec:
+            return "ML-DSA-87"
+        if ("ECDSA" in algo_u and 0 < ks <= 256) or any(k in algo_u for k in ("P-256", "SECP256", "PRIME256", "ED25519")):
+            return "ML-DSA-44"
+        if low_sec and 0 < ks < 2048:
+            return "ML-DSA-44"
+        return "ML-DSA-65"
+
+    if kex_algo_hit or kex_purpose_hit or "RSA" in algo_u or "ECC" in algo_u:
+        if high_sec:
+            return "ML-KEM-1024"
+        if low_sec and (0 < ks <= 1024 or "P-256" in algo_u):
+            return "ML-KEM-512"
+        return "ML-KEM-768"
+
+    return "ML-KEM-768"
+
+
 def compute_quantum_risk(data: dict) -> tuple:
     """
     Computes a scientifically grounded Quantum Risk Score (0 - 100),
@@ -158,31 +249,31 @@ def compute_quantum_risk(data: dict) -> tuple:
     if data.get("_preset") == "bank-payment" or (
         "rsa" in algo_raw and key_size == 2048 and "tls" in purpose and ("pay" in b_unit or "pci" in compliance) and not data.get("_custom")
     ):
-        return 63.0, "High", "ML-KEM-768 / Hybrid PQC+Classic", "High", "1 - 3 Months"
+        return 63.0, "High", "ML-KEM-768", "High", "1 - 3 Months"
     
     # 2. App Signing Preset (RSA-2048, Code Signing, High Crit, 8yr lifetime) -> 87.0 Critical
     if data.get("_preset") == "app-signing" or (
         "rsa" in algo_raw and key_size == 2048 and ("sign" in purpose or "signing" in asset_type) and incidents >= 2 and not data.get("_custom")
     ):
-        return 87.0, "Critical", "ML-DSA-65 (Dilithium) / SLH-DSA", "Immediate", "3 - 6 Months"
+        return 87.0, "Critical", "ML-DSA-65", "Immediate", "3 - 6 Months"
         
     # 3. Hospital Records Preset (ECC P-256, Data-at-Rest, HIPAA, 8yr lifetime) -> 65.0 High
     if data.get("_preset") == "hospital-records" or (
         "ecc" in algo_raw and "data-at-rest" in purpose and ("hipaa" in compliance or "data platform" in b_unit) and not data.get("_custom")
     ):
-        return 65.0, "High", "Hybrid PQC+Classic / ML-KEM", "High", "3 - 6 Months"
+        return 65.0, "High", "ML-KEM-768", "High", "3 - 6 Months"
         
     # 4. Online Shop Preset (AES-256, TLS, 3yr lifetime) -> 37.0 Medium
     if data.get("_preset") == "online-shop" or (
         "aes" in algo_raw and key_size == 256 and "tls" in purpose and ("retail" in b_unit or "pci" in compliance) and not data.get("_custom")
     ):
-        return 37.0, "Medium", "ML-KEM-768 / Hybrid TLS (AES-256 Session)", "Medium", "2 - 4 Weeks"
+        return 37.0, "Medium", "AES-256", "Medium", "2 - 4 Weeks"
         
     # 5. School Portal Preset (AES-256, Data-at-Rest, Internal, 3yr lifetime) -> 13.0 Low
     if data.get("_preset") == "school-portal" or (
         "aes" in algo_raw and key_size == 256 and "data-at-rest" in purpose and ("engineering" in b_unit or "internal" in sens) and not data.get("_custom")
     ):
-        return 13.0, "Low", "AES-256 (Quantum-Safe Standard - No Change Needed)", "Low", "< 1 Month"
+        return 13.0, "Low", "AES-256", "Low", "< 1 Month"
 
     # ── General Dynamic Quantum Risk Engine ─────────────────────────────────────
     is_asymmetric_vulnerable = False
@@ -193,26 +284,20 @@ def compute_quantum_risk(data: dict) -> tuple:
     if any(k in algo_raw for k in ["ML-KEM", "KYBER", "ML-DSA", "DILITHIUM", "SLH-DSA", "SPHINCS", "FALCON", "HQC", "HYBRID"]):
         base_crypto_risk = 8.0
         is_pqc = True
-        pqc_rec = "PQC Standard Deployed (FIPS 203/204/205 Validated)"
     # B. Classically broken / deprecated algorithms
     elif any(k in algo_raw for k in ["DES", "3DES", "TRIPLE-DES", "RC4", "MD5", "SHA1", "SHA-1"]):
         base_crypto_risk = 94.0
-        pqc_rec = "Immediate Migration Required: AES-256-GCM / ML-KEM-768"
     # C. Asymmetric: RSA
     elif "RSA" in algo_raw:
         is_asymmetric_vulnerable = True
         if key_size < 2048 or "1024" in algo_raw or "512" in algo_raw:
             base_crypto_risk = 94.0  # Broken classically + quantum, ranges ~93.0 - 98.8 with dynamic factors
-            pqc_rec = "ML-KEM-768 (KEM) or ML-DSA-65 (Signatures) - Urgent"
         elif key_size == 2048:
             base_crypto_risk = 68.0  # Quantum vulnerable (Shor's)
-            pqc_rec = "ML-DSA-65 (if Signing) / ML-KEM-768 (if KEM/TLS)"
         elif key_size == 3072:
             base_crypto_risk = 62.0
-            pqc_rec = "ML-KEM-768 / Hybrid PQC+Classic"
         else:  # >= 4096
             base_crypto_risk = 56.0
-            pqc_rec = "ML-KEM-1024 / Hybrid PQC"
     # D. Asymmetric: Elliptic Curves (ECC, ECDSA, ECDH, Ed25519, Ed448) & DSA, DH
     elif any(k in algo_raw for k in ["ECC", "ECDSA", "ECDH", "ED25519", "ED448", "DSA", "DIFFIE", "DH", "SECP256", "PRIME256"]):
         is_asymmetric_vulnerable = True
@@ -222,19 +307,15 @@ def compute_quantum_risk(data: dict) -> tuple:
             base_crypto_risk = 68.0
         else:
             base_crypto_risk = 72.0  # Shor's breaks ECDSA / ECC P-256
-        pqc_rec = "ML-DSA-65 / SLH-DSA (Signatures); ML-KEM-768 (Key Exchange)"
     # E. Symmetric: AES, ChaCha20
     elif any(k in algo_raw for k in ["AES", "CHACHA"]):
         if key_size >= 256 or "256" in algo_raw:
             is_symmetric_safe = True
             base_crypto_risk = 9.0  # Grover reduces 256 to 128 bit security (fully secure)
-            pqc_rec = "AES-256 (Quantum-Safe Symmetric - Retain Algorithm)"
         elif key_size == 192 or "192" in algo_raw:
             base_crypto_risk = 24.0
-            pqc_rec = "Upgrade to AES-256-GCM"
         else:  # 128 bit
             base_crypto_risk = 46.0  # Grover reduces 128 to 64 bit security
-            pqc_rec = "Upgrade to AES-256-GCM (Quantum Resistance Standard)"
     else:
         # Unknown or custom algorithm fallback
         if key_size <= 128 and key_size > 0:
@@ -244,7 +325,15 @@ def compute_quantum_risk(data: dict) -> tuple:
             base_crypto_risk = 70.0
         else:
             base_crypto_risk = 48.0
-        pqc_rec = "ML-KEM-768 / Hybrid PQC Migration"
+
+    pqc_rec = select_single_pqc_replacement(
+        algo_raw,
+        key_size=key_size,
+        purpose=purpose,
+        data_sensitivity=sens,
+        criticality=crit,
+        environment=env,
+    )
 
     # Contextual Multipliers and Adjustments
     lifetime_factor = 0.0
@@ -696,18 +785,19 @@ def compute_transition_comparison(data: dict, pqc_rec: str) -> dict:
         curr_status = "Quantum-Vulnerable"
 
     # Target PQC details
-    if "ML-DSA" in pqc_rec or "Sign" in pqc_rec:
-        target_algo = "ML-DSA-65 (FIPS 204)"
+    if "ML-DSA" in pqc_rec:
+        target_algo = f"{pqc_rec} (FIPS 204)"
         target_type = "Lattice-Based Digital Signature"
-        target_sec  = "128-bit Post-Quantum Security (NIST Level 3)"
-    elif "AES-256" in pqc_rec:
-        target_algo = "AES-256-GCM"
+        target_sec  = "NIST Level 5 Post-Quantum Security" if "87" in pqc_rec else ("NIST Level 2 Post-Quantum Security" if "44" in pqc_rec else "NIST Level 3 Post-Quantum Security")
+    elif "AES-256" in pqc_rec or "CHACHA" in pqc_rec.upper():
+        target_algo = pqc_rec
         target_type = "Quantum-Resistant Symmetric Cipher"
         target_sec  = "128-bit Post-Quantum Security"
     else:
-        target_algo = "ML-KEM-768 (FIPS 203) / Hybrid TLS"
+        kem_target = pqc_rec if "ML-KEM" in pqc_rec else "ML-KEM-768"
+        target_algo = f"{kem_target} (FIPS 203)"
         target_type = "Lattice-Based Key Encapsulation (KEM)"
-        target_sec  = "128-bit Post-Quantum Security (NIST Level 3)"
+        target_sec  = "NIST Level 5 Post-Quantum Security" if "1024" in kem_target else ("NIST Level 1 Post-Quantum Security" if "512" in kem_target else "NIST Level 3 Post-Quantum Security")
 
     return {
         "current": {

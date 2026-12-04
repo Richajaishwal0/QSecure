@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=26" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -20,32 +20,60 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
         </div>
-        <div>
+        <div style="flex:1;min-width:0;">
           <div class="brand-name">QSecure</div>
-          <div class="brand-sub">Quantum Risk Platform</div>
+          <div class="brand-sub">Quantum Safe. Always.</div>
         </div>
+        <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" aria-label="Collapse sidebar" title="Collapse sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+            <polyline points="15 9 12 12 15 15" />
+          </svg>
+        </button>
       </div>
 
       <nav class="sidebar-nav" aria-label="Primary">
         <div class="nav-group-label">Workspace</div>
         <button class="nav-item active" data-tab="assess" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
           </svg>
           <span>Risk Assessment</span>
         </button>
-        <button class="nav-item" data-tab="inventory" type="button">
+
+        <button class="nav-item" data-tab="inventory" id="navCryptoInventoryBtn" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="3" width="20" height="14" rx="2" />
-            <line x1="8" y1="21" x2="16" y2="21" />
-            <line x1="12" y1="17" x2="12" y2="21" />
+            <ellipse cx="12" cy="5" rx="9" ry="3" />
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
           </svg>
           <span>Crypto Inventory</span>
         </button>
+        <div class="sidebar-subnav" aria-label="Crypto Inventory sections">
+          <button class="nav-subitem" data-tab="inventory" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            <span>Inventory</span>
+          </button>
+          <button class="nav-subitem" data-tab="monitoring" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Certificate Monitoring</span>
+            <span class="sidebar-badge hidden" id="monAlertBadge">0</span>
+          </button>
+          <button class="nav-subitem" data-tab="history" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Scan History</span>
+          </button>
+          <button class="nav-subitem" data-tab="cbom" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>CBOM</span>
+          </button>
+        </div>
       </nav>
 
       <div class="sidebar-footer">
@@ -54,6 +82,13 @@
     </aside>
 
     <div class="app-main">
+      <button type="button" class="sidebar-reopen-btn hidden" id="sidebarReopenBtn" aria-label="Open sidebar" title="Open sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+          <polyline points="13 9 16 12 13 15" />
+        </svg>
+      </button>
       <header class="topbar">
         <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -62,13 +97,7 @@
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
-        <div class="topbar-titles">
-          <p class="topbar-crumb">QSecure</p>
-          <h1 class="topbar-title" id="pageTitle">Risk Assessment</h1>
-        </div>
-        <div class="header-right">
-          <div class="live-badge"><span class="dot"></span>Model live</div>
-        </div>
+        <span style="font-size:0.9rem;font-weight:700;color:var(--text);">QSecure</span>
       </header>
 
       <main class="content">
@@ -514,11 +543,11 @@
               <div class="report-topbar-actions" style="display:flex; align-items:center; gap:8px;">
                 <button type="button" class="btn btn-primary btn-sm" id="openAuditReportBtn">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <polyline points="14 2 14 8 20 8"/>
-                    <line x1="16" y1="13" x2="8" y2="13"/>
-                    <line x1="16" y1="17" x2="8" y2="17"/>
-                    <polyline points="10 9 9 9 8 9"/>
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
                   </svg>
                   Generate Executive Report
                 </button>
@@ -538,166 +567,561 @@
         </div>
 
         <!-- ═══════════════════════════════════════════════════════════
-               TAB 2 — CRYPTO INVENTORY
+               TAB 2 — CRYPTO INVENTORY (DISCOVERY, OVERVIEW & TABLE)
           ═══════════════════════════════════════════════════════════ -->
         <div id="tab-inventory" class="tab-panel hidden">
 
-          <div class="inv-discovery">
-            <!-- Card 1: Quick Asset Discovery -->
-            <div class="inv-card">
-              <div class="inv-card-header">
-                <div class="inv-card-icon inv-icon-blue">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                </div>
-                <div>
-                  <div class="inv-card-title">Discover Asset</div>
-                  <div class="inv-card-sub">Probe domain or IP address for cryptography &amp; TLS metadata</div>
-                </div>
+          <div class="page-header-row">
+            <div>
+              <h2 class="page-heading">Crypto Inventory</h2>
+              <p class="page-subheading">Discover domains, upload certificates &amp; manage assets.</p>
+            </div>
+          </div>
+
+          <!-- Discovery + Recent Scans Workspace -->
+          <div class="discovery-workspace-grid">
+            <section class="surface-card discovery-panel" aria-label="Cryptographic asset discovery">
+              <div class="underline-tabs" role="tablist" aria-label="Discovery input mode">
+                <button type="button" class="underline-tab-btn active" data-disctab="domain" role="tab" aria-selected="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  Domain / IP
+                </button>
+                <button type="button" class="underline-tab-btn" data-disctab="upload" role="tab" aria-selected="false">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload Certificates
+                </button>
               </div>
-              <div class="discover-input-wrap">
+
+              <!-- Pane 1: Domain / IP Discovery -->
+              <div id="discPane-domain" class="discover-input-wrap">
                 <div class="discover-input-row">
-                  <input type="text" id="discoverTarget" class="discover-input" placeholder="Enter domain name or IP address (e.g. google.com or 192.168.1.1)" autocomplete="off" />
-                  <button type="button" id="discoverBtn" class="btn btn-primary btn-sm discover-btn">
+                  <div class="discover-input-box">
+                    <svg class="discover-input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <input type="text" id="discoverTarget" class="discover-input" placeholder="e.g. amazon.com or 192.168.1.1:443" autocomplete="off" />
+                  </div>
+                  <button type="button" id="discoverBtn" class="btn btn-primary discover-btn-tall">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <span>Discover Asset</span>
+                    <span>Discover</span>
                     <span class="btn-spinner hidden" id="discoverSpinner"></span>
                   </button>
                 </div>
+
+                <div class="discover-options-row">
+                  <label class="discover-monitor-label">
+                    <input type="checkbox" id="discoverMonitorCheck" checked />
+                    Auto-monitor
+                  </label>
+                  <div class="discover-threshold-inline">
+                    <span>Threshold:</span>
+                    <select id="discoverThresholdSelect" aria-label="Default expiry alert threshold">
+                      <option value="7">7 days</option>
+                      <option value="30" selected>30 days</option>
+                      <option value="60">60 days</option>
+                      <option value="90">90 days</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="discover-legal-note">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  <span>Scan authorized domains only.</span>
+                </div>
+                <div id="discoverStatus" class="hidden"></div>
               </div>
-              <div id="discoverStatus" class="hidden"></div>
+
+              <!-- Pane 2: Certificate Upload -->
+              <div id="discPane-upload" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="inv-drop" id="certDrop">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <span>Drop <strong>.pem, .crt, .cer, or .der</strong> certificate here or <label for="certFile" class="bulk-browse">browse</label></span>
+                  <input type="file" id="certFile" accept=".pem,.crt,.cer,.der" class="hidden" />
+                </div>
+                <div id="certPreview" class="hidden">
+                  <div class="cert-preview-grid" id="certPreviewGrid"></div>
+                  <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                    <button type="button" id="certSaveBtn" class="btn btn-primary btn-sm cert-save-btn">Save Certificate to Inventory</button>
+                  </div>
+                </div>
+                <div id="certStatus" class="hidden"></div>
+              </div>
+            </section>
+
+            <!-- Right Panel: Recent Scans (Live DB Snapshots) -->
+            <aside class="surface-card recent-scans-panel" aria-label="Recent scans">
+              <div class="panel-mini-header">
+                <div class="panel-mini-title">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  Recent Scans
+                </div>
+                <button type="button" class="panel-text-link" id="recentScansViewAll">View All &rarr;</button>
+              </div>
+              <div id="recentScansList" class="recent-scan-list">
+                <div class="recent-scan-empty">Loading recent scans…</div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Inventory Overview Strip + Generate CBOM CTA -->
+          <section aria-label="Inventory overview">
+            <div class="overview-header">
+              <div class="section-sub-heading">Overview</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-sm" id="invExportExcelBtn" style="height:34px;padding:0 12px;background:#fff;" title="Export filtered inventory to Excel (.xlsx)">Excel</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="invExportCsvBtn" style="height:34px;padding:0 12px;background:#fff;" title="Export filtered inventory to CSV">CSV</button>
+                <button type="button" class="btn btn-primary btn-sm" id="viewCbomBtn" style="height:34px;padding:0 14px;" title="Open CBOM section in sidebar">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span>CBOM</span>
+                </button>
+              </div>
             </div>
 
-            <!-- Card 2: Certificate Upload -->
-            <div class="inv-card">
-              <div class="inv-card-header">
-                <div class="inv-card-icon inv-icon-purple">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
+            <div class="overview-kpi-grid">
+              <button type="button" class="overview-kpi-card" data-ovfilter="">
+                <div class="kpi-icon-box kpi-icon-blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                 </div>
                 <div>
-                  <div class="inv-card-title">Certificate Upload</div>
-                  <div class="inv-card-sub">Parse a local .pem, .crt, or .cer file</div>
+                  <div class="overview-kpi-val" id="ovStatTotal">0</div>
+                  <div class="overview-kpi-lbl">Total Assets</div>
                 </div>
-              </div>
-              <div class="inv-drop" id="certDrop">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                <span>Drop .pem / .crt / .cer here or <label for="certFile" class="bulk-browse">browse</label></span>
-                <input type="file" id="certFile" accept=".pem,.crt,.cer" class="hidden" />
-              </div>
-              <div id="certPreview" class="hidden">
-                <div class="cert-preview-grid" id="certPreviewGrid"></div>
-                <button type="button" id="certSaveBtn" class="btn btn-primary btn-sm cert-save-btn">Save to Inventory</button>
-              </div>
-              <div id="certStatus" class="hidden"></div>
+              </button>
+              <button type="button" class="overview-kpi-card" data-ovfilter="healthy">
+                <div class="kpi-icon-box kpi-icon-green">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                </div>
+                <div>
+                  <div class="overview-kpi-val" id="ovStatHealthy">0</div>
+                  <div class="overview-kpi-lbl">Healthy</div>
+                </div>
+              </button>
+              <button type="button" class="overview-kpi-card" data-ovfilter="soon">
+                <div class="kpi-icon-box kpi-icon-amber">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div>
+                  <div class="overview-kpi-val" id="ovStatExpiring">0</div>
+                  <div class="overview-kpi-lbl">Expiring Soon</div>
+                </div>
+              </button>
+              <button type="button" class="overview-kpi-card" data-ovfilter="expired">
+                <div class="kpi-icon-box kpi-icon-red">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div>
+                  <div class="overview-kpi-val" id="ovStatExpired">0</div>
+                  <div class="overview-kpi-lbl">Expired</div>
+                </div>
+              </button>
             </div>
-          </div>
+          </section>
 
-          <!-- Upload Sources & File History Explorer -->
-          <div class="inv-sources-panel">
-            <div class="inv-sources-header">
-              <div>
-                <div class="inv-sources-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                  Sources &amp; Targets Filter
-                </div>
-                <div class="inv-sources-sub">Filter inventory by ingestion source or select a target</div>
+          <!-- Primary Focus: Cryptographic Asset Inventory Table -->
+          <section class="surface-card inv-main-card" aria-label="Cryptographic asset inventory">
+            <div class="inv-card-toolbar">
+              <div class="inv-table-title-group">
+                <div class="inv-table-title">Assets</div>
+                <span class="inv-selection-pill hidden" id="invSelectedCountPill">0 selected</span>
+                <button class="btn btn-ghost btn-sm inv-inline-btn hidden" id="monitorSelectedBtn" type="button">Monitor</button>
               </div>
-              <div class="inv-file-select-wrap">
-                <label for="invFilterFile" class="inv-file-select-label">Target / File:</label>
-                <select id="invFilterFile" class="inv-file-select">
-                  <option value="">All Sources &amp; Targets</option>
+              <div class="inv-inline-controls">
+                <div class="inv-inline-search-box">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="invSearch" placeholder="Search…" class="inv-search" />
+                </div>
+                <select id="invFilterSourceSel" aria-label="Filter by source">
+                  <option value="">All Sources</option>
+                  <option value="discovery">Discovered</option>
+                  <option value="certificate">Certificates</option>
+                  <option value="csv">Spreadsheets</option>
+                  <option value="manual">Manual</option>
                 </select>
-              </div>
-            </div>
-            <div class="inv-source-chips" id="invSourceChips">
-              <button type="button" class="source-chip active" data-source="">
-                All Sources <span class="chip-count" id="countAll">0</span>
-              </button>
-              <button type="button" class="source-chip" data-source="discovery">
-                Discovered <span class="chip-count" id="countDiscovery">0</span>
-              </button>
-              <button type="button" class="source-chip" data-source="certificate">
-                Certificates <span class="chip-count" id="countCert">0</span>
-              </button>
-              <button type="button" class="source-chip" data-source="csv">
-                Spreadsheets <span class="chip-count" id="countCsv">0</span>
-              </button>
-              <button type="button" class="source-chip" data-source="manual">
-                Manual Entries <span class="chip-count" id="countManual">0</span>
-              </button>
-            </div>
-            <div class="inv-file-tags-wrap hidden" id="invFileTagsWrap">
-              <span class="inv-file-tags-label">Quick Filter:</span>
-              <div class="inv-file-tags" id="invFileTags"></div>
-            </div>
-          </div>
-
-          <div class="inv-table-section">
-            <div class="inv-table-header">
-              <div class="inv-table-title">Asset Inventory</div>
-              <div class="inv-filters">
-                <input type="text" id="invSearch" placeholder="Search name / type / algorithm / file…"
-                  class="inv-search" />
-                <select id="invFilterAlgo">
+                <select id="invFilterFile" class="hidden" aria-label="Filter by target or file">
+                  <option value="">All Targets</option>
+                </select>
+                <select id="invFilterAlgo" aria-label="Filter by algorithm">
                   <option value="">All Algorithms</option>
                 </select>
-                <select id="invFilterExpiry">
-                  <option value="">All Expiry</option>
-                  <option value="soon">Expiring in 90 days</option>
+                <select id="invFilterExpiry" aria-label="Filter by expiry status">
+                  <option value="">All Status</option>
+                  <option value="healthy">Healthy</option>
+                  <option value="soon">Expiring (&le; 90d)</option>
+                  <option value="expired">Expired</option>
+                  <option value="7">&le; 7d</option>
+                  <option value="30">&le; 30d</option>
+                  <option value="60">&le; 60d</option>
+                  <option value="90">&le; 90d</option>
                 </select>
-                <button class="btn btn-ghost btn-sm" id="invRefresh" type="button">Refresh</button>
-                <button class="btn btn-danger btn-sm" id="invClearAll" type="button"
-                  title="Clear all inventory records">Clear All</button>
+                <button class="btn btn-ghost btn-sm inv-inline-btn" id="invRefresh" type="button" title="Refresh inventory" aria-label="Refresh inventory">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                </button>
+                <button class="btn btn-danger btn-sm inv-inline-btn" id="invClearAll" type="button" title="Clear all inventory records">Clear</button>
               </div>
             </div>
-            <div id="invTableWrap" class="bulk-table-wrap">
-              <table class="bulk-table">
+
+            <div id="invFeedbackBanner" class="hidden" style="margin:12px 20px 0;"></div>
+
+            <div id="invTableWrap" class="saas-table-wrap">
+              <table class="inv-enterprise-table">
                 <thead>
                   <tr>
-                    <th>#</th>
-                    <th>Asset Name</th>
-                    <th>Type</th>
-                    <th>Algorithm</th>
-                    <th>Key Size</th>
-                    <th>Purpose</th>
-                    <th>Expiry</th>
-                    <th>Source / File</th>
-                    <th>Actions</th>
+                    <th class="col-check inv-check-col"><input type="checkbox" id="invSelectAll" title="Select all visible assets" aria-label="Select all visible assets" /></th>
+                    <th class="col-asset">Asset / Domain</th>
+                    <th class="col-algo">Algorithm &amp; Key</th>
+                    <th class="col-tls">TLS / Purpose</th>
+                    <th class="col-expiry">Expiry</th>
+                    <th class="col-source">Source</th>
+                    <th class="col-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="invTableBody"></tbody>
               </table>
             </div>
-            <div id="invEmpty" class="inv-empty hidden">No matching assets found. Try adjusting your filters or upload a
-              file above.</div>
+            <div id="invEmpty" class="inv-empty hidden">No matching assets found.</div>
             <div id="invPagination" class="inv-pagination hidden">
               <span id="invPageInfo" class="inv-page-info">Showing 0 of 0 assets</span>
               <div class="inv-page-nav">
-                <button type="button" class="btn btn-ghost btn-sm" id="invPrevBtn" disabled>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                  Previous
-                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="invPrevBtn" disabled>Previous</button>
                 <span id="invPageCurrent" class="inv-page-current">Page 1 of 1</span>
-                <button type="button" class="btn btn-ghost btn-sm" id="invNextBtn" disabled>
-                  Next
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="invNextBtn" disabled>Next</button>
               </div>
             </div>
+          </section>
+
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+               TAB 3 — CERTIFICATE MONITORING
+          ═══════════════════════════════════════════════════════════ -->
+        <div id="tab-monitoring" class="tab-panel hidden">
+
+          <div class="page-header-row">
+            <div>
+              <h2 class="page-heading">Certificate Monitoring</h2>
+              <p class="page-subheading">Expiry alerts, custom thresholds &amp; lifecycle transitions.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="monRescanAllBtn">
+                <span>Rescan All</span>
+                <span class="btn-spinner hidden" id="monRescanSpinner"></span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="monEnrollBtn" style="background:#fff;">Inventory</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="monRefreshBtn" style="background:#fff;">Refresh</button>
+            </div>
+          </div>
+
+          <div class="mon-kpi-grid">
+            <button type="button" class="mon-kpi-card kpi-blue mon-kpi-btn" data-monfilter="">
+              <span class="mon-kpi-label">Monitored</span>
+              <span class="mon-kpi-val" id="monStatTotal">0</span>
+              <span class="mon-kpi-sub" id="monStatFailedSub">0 failed</span>
+            </button>
+            <button type="button" class="mon-kpi-card kpi-green mon-kpi-btn" data-monfilter="healthy">
+              <span class="mon-kpi-label">Healthy</span>
+              <span class="mon-kpi-val" id="monStatHealthy">0</span>
+            </button>
+            <button type="button" class="mon-kpi-card kpi-amber mon-kpi-btn" data-monfilter="expiring_soon">
+              <span class="mon-kpi-label">Expiring Soon</span>
+              <span class="mon-kpi-val" id="monStatExpiring">0</span>
+              <span class="mon-kpi-sub" id="monStatExpiringSub">0 alerts</span>
+            </button>
+            <button type="button" class="mon-kpi-card kpi-red mon-kpi-btn" data-monfilter="expired">
+              <span class="mon-kpi-label">Expired</span>
+              <span class="mon-kpi-val" id="monStatExpired">0</span>
+            </button>
+            <button type="button" class="mon-kpi-card mon-kpi-btn" data-monfilter="failed">
+              <span class="mon-kpi-label">Events</span>
+              <span class="mon-kpi-val" id="monStatChanges">0</span>
+            </button>
+          </div>
+
+          <!-- Active Monitored Watchlist (Alert- & Threshold-Focused) -->
+          <div class="inv-table-section-clean">
+            <div class="inv-section-head">
+              <div class="inv-table-title">Monitored Watchlist</div>
+              <div class="inv-inline-controls">
+                <div class="inv-inline-search-box">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="monSearch" class="inv-search" placeholder="Search endpoints…" style="width:190px;" />
+                </div>
+                <select id="monFilterStatus" aria-label="Filter monitored certificates by status">
+                  <option value="">All Status</option>
+                  <option value="expired">Expired</option>
+                  <option value="expiring_soon">Expiring (&le; 90d)</option>
+                  <option value="threshold_alerts">Threshold Alerts</option>
+                  <option value="expiring_7">&le; 7 days</option>
+                  <option value="expiring_30">&le; 30 days</option>
+                  <option value="expiring_60">&le; 60 days</option>
+                  <option value="expiring_90">&le; 90 days</option>
+                  <option value="healthy">Healthy</option>
+                  <option value="failed">Scan Failures</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mon-quick-chips" id="monQuickChips">
+              <button type="button" class="cbom-cat-chip active" data-monchip="">All</button>
+              <button type="button" class="cbom-cat-chip" data-monchip="expiring_soon">Expiring</button>
+              <button type="button" class="cbom-cat-chip" data-monchip="threshold_alerts">Alerts</button>
+              <button type="button" class="cbom-cat-chip" data-monchip="expired">Expired</button>
+              <button type="button" class="cbom-cat-chip" data-monchip="failed">Failures</button>
+              <button type="button" class="cbom-cat-chip" data-monchip="healthy">Healthy</button>
+            </div>
+
+            <div id="monStatusMsg" class="hidden" style="margin:12px 20px 0;"></div>
+
+            <div id="monTableWrap" class="mon-watchlist-wrap">
+              <div id="monTableBody" class="mon-watchlist-list"></div>
+            </div>
+            <div id="monEmpty" class="inv-empty hidden">No monitored assets match this filter.</div>
+          </div>
+
+          <!-- Lifecycle Events & Configuration Change Stream -->
+          <div class="inv-table-section-clean">
+            <div class="inv-section-head">
+              <div class="inv-table-title">Lifecycle &amp; Change Events <span class="tab-pill-count" id="monChangesTabCount">0</span></div>
+              <div class="mon-change-chips" id="monChangeFilterChips">
+                <button type="button" class="cbom-cat-chip active" data-evgroup="all">All</button>
+                <button type="button" class="cbom-cat-chip" data-evgroup="cert">Renewals</button>
+                <button type="button" class="cbom-cat-chip" data-evgroup="crypto">TLS &amp; Algo</button>
+                <button type="button" class="cbom-cat-chip" data-evgroup="failure">Failures</button>
+              </div>
+            </div>
+            <div id="monChangesWrap" class="mon-events-wrap">
+              <div id="monChangesBody" class="mon-events-list"></div>
+            </div>
+            <div id="monChangesEmpty" class="mon-empty-refined hidden">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--text-dim);">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span style="font-size:0.81rem;color:var(--text-muted);">No change events recorded yet.</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+               TAB 4 — SCAN HISTORY & COMPARISON
+          ═══════════════════════════════════════════════════════════ -->
+        <div id="tab-history" class="tab-panel hidden">
+
+          <div class="page-header-row">
+            <div>
+              <div class="page-eyebrow">Audit Log</div>
+              <h2 class="page-heading">Scan History &amp; Snapshot Comparison <span class="tab-pill-count" id="monHistoryTabCount">0</span></h2>
+              <p class="page-subheading">Review historical TLS/X.509 scan records and compare attribute changes across snapshots.</p>
+            </div>
+          </div>
+
+          <div class="inv-table-section-clean">
+            <div class="inv-section-head">
+              <div class="inv-table-title">Historical Scan Snapshots</div>
+              <div class="inv-inline-controls">
+                <input type="text" id="histSearch" class="inv-search" placeholder="Search target, issuer, fingerprint…" style="width:230px;height:34px;font-size:0.79rem;" />
+                <select id="histFilterStatus" aria-label="Filter scan history by scan status">
+                  <option value="">All Scan Statuses</option>
+                  <option value="success">Success</option>
+                  <option value="partial">Partial</option>
+                  <option value="failed">Failed</option>
+                </select>
+                <button type="button" class="btn btn-ghost btn-sm inv-inline-btn" id="histRefreshBtn">Refresh</button>
+              </div>
+            </div>
+            <div id="histTableWrap" class="saas-table-wrap">
+              <table class="bulk-table">
+                <thead>
+                  <tr>
+                    <th>Scan Timestamp</th>
+                    <th>Asset / Target</th>
+                    <th>Status</th>
+                    <th>TLS / Cipher</th>
+                    <th>Algorithm</th>
+                    <th>Fingerprint (SHA-256)</th>
+                    <th>Expiry (At Scan &rarr; Now)</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="histTableBody"></tbody>
+              </table>
+            </div>
+            <div id="histEmpty" class="inv-empty hidden">No scan history snapshots available yet.</div>
+          </div>
+
+          <div id="scanCompareCard" class="inv-table-section-clean hidden">
+            <div class="inv-section-head">
+              <div class="inv-table-title">Snapshot Comparison</div>
+              <button type="button" class="btn btn-ghost btn-sm" id="closeCompareBtn">Close Comparison</button>
+            </div>
+            <div id="scanCompareBody" style="padding:16px 20px;"></div>
+          </div>
+
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+               TAB 5 — INTERACTIVE CBOM VIEWER & EXPORT (CYCLONEDX 1.6)
+          ═══════════════════════════════════════════════════════════ -->
+        <div id="tab-cbom" class="tab-panel hidden">
+
+          <div class="page-header-row">
+            <div>
+              <h2 class="page-heading">Cryptographic Bill of Materials</h2>
+              <p class="page-subheading">Inspect cryptographic components, dependencies, and CycloneDX 1.6 provenance.</p>
+            </div>
+            <div class="cbom-header-controls">
+              <select id="cbomAssetSelect" aria-label="Select CBOM scope or asset">
+                <option value="__all__">Aggregate Inventory</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="cbomGenAllBtn">Generate CBOM</button>
+              <button type="button" class="btn btn-ghost btn-sm hidden" id="cbomGenSelectedBtn" style="background:#fff;">Selected (<span id="cbomSelCount">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="cbomValidateBtn" style="background:#fff;" disabled>Validate</button>
+              <label for="cbomUploadFile" class="btn btn-ghost btn-sm" style="background:#fff;cursor:pointer;" title="Import an external CycloneDX JSON file">Import JSON</label>
+              <input type="file" id="cbomUploadFile" accept=".json,application/json" class="hidden" />
+              <button type="button" class="btn btn-ghost btn-sm" id="cbomDownloadBtn" style="background:#fff;" disabled>Export JSON</button>
+            </div>
+          </div>
+
+          <div id="cbomValidationAlert" class="hidden"></div>
+
+          <div id="cbomPlaceholderNote" class="surface-card cbom-empty-hero">
+            <div style="font-size:0.94rem;font-weight:700;color:var(--text);">No CBOM Loaded</div>
+            <p class="inv-section-sub" style="margin-top:4px;">Select an asset or Aggregate Inventory and click <strong>Generate CBOM</strong>, or import a CycloneDX JSON file.</p>
+          </div>
+
+          <!-- Minimalist CBOM Workspace -->
+          <div id="cbomPreviewSection" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+
+            <!-- 4-Item Compact Summary Bar -->
+            <div class="cbom-summary-minimal" id="cbomMetaBar"></div>
+
+            <!-- Unified Viewer Card: Graph | Components | Raw JSON -->
+            <div class="surface-card cbom-viewer-card" id="cbomViewerCard">
+              <div class="cbom-viewer-head">
+                <div class="underline-tabs" id="cbomViewerTabs" role="tablist" aria-label="CBOM Views" style="border-bottom:none;">
+                  <button type="button" class="underline-tab-btn active" data-cbomtab="graph" role="tab" aria-selected="true">Graph</button>
+                  <button type="button" class="underline-tab-btn" data-cbomtab="components" role="tab" aria-selected="false">Components</button>
+                  <button type="button" class="underline-tab-btn" data-cbomtab="raw" role="tab" aria-selected="false">Raw JSON</button>
+                </div>
+              </div>
+
+              <!-- Pane 1: Interactive Circular Dependency Graph + Contextual Side Panel -->
+              <div id="cbomPane-graph" class="cbom-pane">
+                <div class="cbom-graph-toolbar">
+                  <div class="cbom-graph-controls" style="margin-right:auto;">
+                    <div class="inv-inline-search-box" style="width:190px;">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      <input type="text" id="cbomGraphSearch" class="inv-search" placeholder="Locate node…" style="width:100%;height:28px;font-size:0.75rem;" />
+                    </div>
+                    <select id="cbomGraphLayoutSel" aria-label="Graph layout mode">
+                      <option value="radial" selected>Circular Radial</option>
+                      <option value="layered">Layered Tree</option>
+                    </select>
+                  </div>
+                  <div class="cbom-graph-controls">
+                    <label class="discover-monitor-label" style="font-size:0.74rem;">
+                      <input type="checkbox" id="cbomGraphHighlightVuln" /> L0 Risk
+                    </label>
+                    <label class="discover-monitor-label" style="font-size:0.74rem;">
+                      <input type="checkbox" id="cbomGraphShowRoot" checked /> Root Node
+                    </label>
+                  </div>
+                </div>
+
+                <div class="cbom-main-split">
+                  <div class="cbom-graph-stage cbom-minimal-stage" id="cbomGraphStage">
+                    <div class="cbom-floating-zoom cbom-zoom-light" aria-label="Graph zoom and fit controls">
+                      <button type="button" class="cbom-float-btn" id="cbomZoomInBtn" title="Zoom in">+</button>
+                      <button type="button" class="cbom-float-btn" id="cbomZoomOutBtn" title="Zoom out">−</button>
+                      <button type="button" class="cbom-float-btn" id="cbomFitBtn" title="Fit to screen">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                      </button>
+                      <button type="button" class="cbom-float-btn" id="cbomZoomResetBtn" title="Reset view">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                      </button>
+                    </div>
+
+                    <svg id="cbomGraphSvg" class="cbom-graph-svg" role="img" aria-label="CBOM circular cryptographic dependency graph"></svg>
+                    <div id="cbomGraphTooltip" class="cbom-graph-tooltip cbom-tooltip-light hidden" role="tooltip"></div>
+                    <div id="cbomGraphEmpty" class="inv-empty hidden">No components to visualize.</div>
+
+                    <div class="cbom-floating-legend cbom-legend-light">
+                      <span class="g-legend-item"><span class="g-dot g-cert"></span>Cert</span>
+                      <span class="g-legend-item"><span class="g-dot g-key"></span>Key</span>
+                      <span class="g-legend-item"><span class="g-dot g-algo"></span>Algorithm</span>
+                      <span class="g-legend-item"><span class="g-dot g-proto"></span>Protocol</span>
+                      <span class="g-legend-sep"></span>
+                      <span class="g-legend-item"><span class="g-line-solid"></span>Observed</span>
+                      <span class="g-legend-item"><span class="g-line-dashed"></span>Inferred</span>
+                    </div>
+                    <div class="cbom-graph-hint cbom-hint-light">Drag nodes · Drag background · Scroll zoom</div>
+                  </div>
+
+                  <!-- Contextual Component Inspection Panel -->
+                  <aside class="cbom-detail-drawer cbom-minimal-drawer" id="cbomGraphDetailPanel" aria-label="Selected component inspection">
+                    <div class="cbom-drawer-empty">Select a node in the graph to inspect its properties and dependencies.</div>
+                  </aside>
+                </div>
+              </div>
+
+              <!-- Pane 2: Compact Searchable Components List -->
+              <div id="cbomPane-components" class="cbom-pane hidden">
+                <div class="cbom-comp-toolbar">
+                  <div class="inv-inline-search-box" style="width:240px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="cbomCompSearch" class="inv-search" placeholder="Search components…" style="width:100%;" />
+                  </div>
+                  <div class="cbom-cat-chips" id="cbomCompCatChips">
+                    <button type="button" class="cbom-cat-chip active" data-cbomcat="all">All</button>
+                    <button type="button" class="cbom-cat-chip" data-cbomcat="certificate">Certificates</button>
+                    <button type="button" class="cbom-cat-chip" data-cbomcat="related-crypto-material">Keys</button>
+                    <button type="button" class="cbom-cat-chip" data-cbomcat="algorithm">Algorithms</button>
+                    <button type="button" class="cbom-cat-chip" data-cbomcat="protocol">Protocols</button>
+                    <button type="button" class="cbom-cat-chip" data-cbomcat="observed">Observed</button>
+                    <button type="button" class="cbom-cat-chip" data-cbomcat="inferred">Inferred</button>
+                  </div>
+                </div>
+                <div id="cbomCompTableBody" class="cbom-comp-minimal-list"></div>
+                <div id="cbomCompEmpty" class="inv-empty hidden">No components match your filter.</div>
+              </div>
+
+              <!-- Pane 3: Syntax-Highlighted Raw JSON (Hidden by default) -->
+              <div id="cbomPane-raw" class="cbom-pane hidden">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+                  <span class="inv-section-sub" id="cbomRawMetaText">CycloneDX 1.6 JSON</span>
+                  <div class="modal-inline-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" id="cbomCopyBtn">Copy</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="cbomRawDownloadBtn">Export JSON</button>
+                  </div>
+                </div>
+                <pre id="cbomJsonPre" class="cbom-json-pre cbom-json-light" style="max-height:540px;"></pre>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Compact Saved CBOM Exports Section -->
+          <div class="inv-table-section-clean">
+            <div class="inv-section-head">
+              <div class="inv-table-title">Saved CBOM Exports</div>
+              <button type="button" class="btn btn-ghost btn-sm inv-inline-btn" id="cbomHistoryRefreshBtn">Refresh</button>
+            </div>
+            <div id="cbomHistoryWrap" class="saas-table-wrap">
+              <table class="bulk-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Scope</th>
+                    <th>Components</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="cbomHistoryBody"></tbody>
+              </table>
+            </div>
+            <div id="cbomHistoryEmpty" class="inv-empty hidden">No CBOM exports generated yet.</div>
           </div>
 
         </div>
@@ -708,31 +1132,52 @@
 
   <!-- Asset & Certificate Inspector Modal -->
   <div id="assetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalAssetName">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-wide">
       <div class="modal-header">
-        <div class="modal-title-wrap">
-          <span class="modal-badge" id="modalAssetTypeBadge">TLS Certificate</span>
-          <h2 class="modal-title" id="modalAssetName">Asset Details</h2>
+        <div style="min-width:0;flex:1;">
+          <div class="modal-title-wrap">
+            <span class="modal-badge" id="modalAssetTypeBadge">TLS Certificate</span>
+            <h2 class="modal-title" id="modalAssetName">Asset Details</h2>
+          </div>
+          <div class="inspect-header-meta" id="modalHeaderMeta"></div>
         </div>
         <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Close modal">✕</button>
       </div>
       <div class="modal-body" id="modalBody"></div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-ghost btn-sm" id="modalExportBtn" style="margin-right:auto">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Download Excel
-        </button>
+      <div class="modal-footer" style="gap:8px;flex-wrap:wrap;">
+        <div class="modal-inline-actions" style="margin-right:auto">
+          <button type="button" class="btn btn-ghost btn-sm" id="modalExportBtn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Excel
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="modalExportCsvBtn">CSV</button>
+          <button type="button" class="btn btn-primary btn-sm" id="modalExportPdfBtn" title="Download a clear, organized PDF security assessment report">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="12" y1="18" x2="12" y2="12" />
+              <polyline points="9 15 12 18 15 15" />
+            </svg>
+            Download PDF Report
+          </button>
+        </div>
         <button type="button" class="btn btn-ghost btn-sm" id="modalCloseBtn2">Close</button>
       </div>
     </div>
   </div>
 
   <!-- Executive Audit Report Modal -->
-  <div id="auditReportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auditDocTitle">
+  <div id="auditReportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="auditDocTitle">
     <div class="modal-dialog audit-report-dialog">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <span class="modal-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">Executive Report</span>
+          <span class="modal-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">Executive
+            Report</span>
           <h2 class="modal-title" id="auditDocTitle">Quantum Security Audit &amp; Migration Report</h2>
         </div>
         <button type="button" class="modal-close-btn" id="auditModalCloseBtn" aria-label="Close modal">✕</button>
@@ -740,11 +1185,18 @@
       <div class="modal-body audit-report-content" id="auditReportContent"></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost btn-sm" id="auditCopyMarkdownBtn" style="margin-right:auto">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
           Copy Markdown Report
         </button>
         <button type="button" class="btn btn-primary btn-sm" id="auditPrintBtn">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
           Print / Save PDF
         </button>
         <button type="button" class="btn btn-ghost btn-sm" id="auditModalCloseBtn2">Close</button>
@@ -755,7 +1207,7 @@
   <script>
     window.APP_CONFIG = { apiBaseUrl: {{ (api_base_url or '')| tojson }} };
   </script>
-  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script src="{{ url_for('static', filename='script.js') }}?v=26"></script>
 </body>
 
 </html>
