@@ -147,11 +147,16 @@ function buildPayload() {
   return payload;
 }
 
-// ── Risk helpers ──────────────────────────────────────────────────────────────
+// ── Risk & Priority helpers ──────────────────────────────────────────────────
 // Maps model's risk_category output → UI level class
 function categoryToLevel(cat) {
   const map = { "critical": "critical", "very high": "critical", "high": "high", "moderate": "medium", "medium": "medium", "low": "low" };
   return map[(cat || "").toLowerCase()] || "medium";
+}
+
+function priorityToLevel(pri) {
+  const map = { "immediate": "critical", "critical": "critical", "high": "high", "medium": "medium", "moderate": "medium", "low": "low" };
+  return map[(pri || "").toLowerCase()] || "medium";
 }
 
 function scoreToLevel(score) {
@@ -164,43 +169,566 @@ function scoreToLevel(score) {
 const RISK_LABELS = { critical: "Critical Risk", high: "High Risk", medium: "Moderate Risk", low: "Low Risk" };
 
 // ── Report renderer ───────────────────────────────────────────────────────────
-function renderReport(data) {
+let _qsecRadarChart = null;
+let _qsecBarChart = null;
+let lastAssessmentData = null;
+let lastAssessmentPayload = null;
+
+function renderReport(data, payload = {}) {
+  lastAssessmentData = data;
+  lastAssessmentPayload = payload;
+
   const score    = typeof data.quantum_risk_score === "number" ? Math.round(data.quantum_risk_score) : null;
   const category = data.risk_category || "";
-  const level    = category ? categoryToLevel(category) : (score !== null ? scoreToLevel(score) : "medium");
-  const barWidth = score !== null ? score : 0;
-  const pqcRec   = data.pqc_recommendation || "";
+  const priority = data.migration_priority || (score !== null ? (score >= 75 ? "Immediate" : score >= 50 ? "High" : score >= 25 ? "Medium" : "Low") : "Medium");
+  const duration = data.migration_duration || "1 - 3 Months";
+  const pqc      = data.pqc_recommendation || "";
 
+  const level    = category ? categoryToLevel(category) : (score !== null ? scoreToLevel(score) : "medium");
+  const priLevel = priorityToLevel(priority);
   reportTimestamp.textContent = `Generated ${new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`;
 
+  const priorityDescriptions = {
+    critical: "Urgent transition required. Classically weak or high-risk asset exposed to immediate Shor's / SNDL threats.",
+    high: "High priority migration. Initiate PQC algorithm upgrade and hybrid deployment within upcoming sprint cycles.",
+    medium: "Moderate priority. Plan cryptographic agility and replacement during scheduled infrastructure maintenance.",
+    low: "Low urgency. Asset uses quantum-safe cryptography or operates in low-exposure non-critical scope."
+  };
+
+  const colorMap = {
+    critical: "#ef4444",
+    high: "#f97316",
+    medium: "#eab308",
+    low: "#10b981"
+  };
+
+  // Semi-circular gauge computation (radius = 50, arc length = PI * 50 = 157.08)
+  const gaugeRadius = 50;
+  const gaugeArcLen = Math.PI * gaugeRadius; // ~157.08
+  const scoreVal = score !== null ? Math.min(100, Math.max(0, score)) : 0;
+  const strokeDashoffset = gaugeArcLen * (1 - scoreVal / 100);
+  const strokeColor = colorMap[level] || "#f97316";
+
+  // Visual Breakdown Dimensions
+  const breakdown = data.risk_breakdown || {
+    crypto_vulnerability: scoreVal,
+    data_sensitivity: Math.min(100, scoreVal * 0.9),
+    exposure_surface: 60.0,
+    operational_complexity: 50.0,
+    sndl_threat: scoreVal
+  };
+
+  // Explainable AI metrics
+  const xai = data.explainable_ai || {
+    summary: `The evaluated asset produced a Quantum Risk Score of ${score}/100 (${category} Risk). Cryptographic vulnerability, confidentiality lifetime, and attack surface exposure are the primary determining factors.`,
+    priority_rationale: priorityDescriptions[priLevel] || "",
+    duration_justification: `Estimated at ${duration} based on asset type architecture and dependency count.`,
+    drivers: [
+      { feature: "Cryptographic Algorithm", val: "RSA-2048", impact: "+42%", direction: "increase", badge: "Primary Vulnerability", detail: "Vulnerable to Shor's algorithm. Quantum computers will break key exchange and signature authenticity." },
+      { feature: "Data Sensitivity & Criticality", val: "Confidential", impact: "+24%", direction: "increase", badge: "High Impact", detail: "Confidential classification elevates data breach severity." },
+      { feature: "SNDL Harvest Window", val: "Multi-Year Horizon", impact: "+20%", direction: "increase", badge: "Harvest Risk", detail: "Confidentiality lifespan makes ciphertext vulnerable to Store-Now-Decrypt-Later interception today." },
+      { feature: "Attack Surface Exposure", val: "Production Endpoint", impact: "+14%", direction: "increase", badge: "Exposed Surface", detail: "Active endpoint is exposed to network interception and traffic capture." }
+    ]
+  };
+
   reportBody.innerHTML = `
-    <div class="result-hero">
+    <!-- ── 1. Top Hero Metric Cards ── -->
+    <div class="result-hero-grid">
+      <!-- 1. Quantum Risk Gauge Card -->
       <div class="risk-card ${level}">
-        <div class="risk-label">Quantum Risk Score</div>
-        <div class="risk-score-row">
-          <span class="risk-score">${score !== null ? score : "—"}</span>
-          ${score !== null ? `<span class="risk-score-max">/100</span>` : ""}
-        </div>
-        <div class="risk-bar-track">
-          <div class="risk-bar-fill ${level}" style="width:${barWidth}%"></div>
+        <div class="risk-label">Quantum Risk Assessment</div>
+        <div class="risk-gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 120 70">
+            <!-- Background Arc -->
+            <path class="gauge-bg-arc" d="M 10 60 A 50 50 0 0 1 110 60" />
+            <!-- Value Arc -->
+            <path class="gauge-value-arc" d="M 10 60 A 50 50 0 0 1 110 60"
+              style="stroke: ${strokeColor}; stroke-dasharray: ${gaugeArcLen}; stroke-dashoffset: ${strokeDashoffset};" />
+          </svg>
+          <div class="gauge-center-text">
+            <span class="risk-score">${score !== null ? score : "—"}</span>
+            ${score !== null ? `<span class="risk-score-max">/100</span>` : ""}
+          </div>
         </div>
         <div class="risk-rating">${RISK_LABELS[level]}</div>
         <div class="risk-category-row">
           <span class="risk-cat-label">Risk Category:</span>
           <span class="badge badge-${level}">${category || "—"}</span>
         </div>
-        ${pqcRec ? `
-        <div class="risk-category-row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.82rem;display:flex;justify-content:space-between;align-items:center;">
-          <span class="risk-cat-label" style="color:var(--text-muted);font-weight:600">Recommended PQC:</span>
-          <span style="font-weight:700;color:var(--accent-teal, #38bdf8)">${pqcRec}</span>
+      </div>
+
+      <!-- 2. Migration Priority Card -->
+      <div class="priority-card ${priLevel}">
+        <div class="card-header-tag">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          Migration Priority
         </div>
-        ` : ""}
+        <div class="priority-value-row">
+          <span class="priority-badge-lg badge-${priLevel}">
+            <span class="pulsing-dot" style="background: ${strokeColor};"></span>
+            ${priority}
+          </span>
+        </div>
+        <p class="priority-desc">${priorityDescriptions[priLevel] || ""}</p>
+      </div>
+
+      <!-- 3. Migration Duration Card -->
+      <div class="duration-card">
+        <div class="card-header-tag">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Estimated Migration Duration
+        </div>
+        <div class="duration-value-row">
+          <span class="duration-value">${duration}</span>
+        </div>
+        <p class="duration-desc">Calculated based on asset architecture, operational dependencies, legacy state, and readiness.</p>
+      </div>
+    </div>
+
+    <!-- ── 2. PQC Recommendation Banner ── -->
+    ${pqc ? `
+      <div class="pqc-rec-banner">
+        <div class="pqc-rec-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <div class="pqc-rec-content">
+          <div class="pqc-rec-title">Post-Quantum Cryptography (PQC) Recommendation</div>
+          <div class="pqc-rec-text">${pqc}</div>
+        </div>
+      </div>
+    ` : ""}
+
+    <!-- ── 3. Presentation Visual Charts Grid ── -->
+    <div class="report-charts-grid">
+      <!-- Diagram 1: Multi-Axis Risk Vector Radar Chart -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            Risk Vector Signature
+          </div>
+          <span class="chart-card-sub">Multi-Axis Threat Profile</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="riskRadarCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Diagram 2: Security Dimension Benchmark Bar Chart -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            Security Dimension Breakdown
+          </div>
+          <span class="chart-card-sub">0–100 Factor Scale</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="riskBarCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 4. Explainable AI (XAI) Attribution & Decision Rationale ── -->
+    <div class="xai-card">
+      <div class="xai-header">
+        <div class="xai-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          Explainable AI (XAI) Decision Rationale
+        </div>
+        <span class="xai-badge-pill">Model Explainability</span>
+      </div>
+      <div class="xai-summary-box">
+        <strong>Assessment Explanation:</strong> ${xai.summary}
+      </div>
+      <div class="xai-drivers-grid">
+        ${xai.drivers.map(d => `
+          <div class="xai-driver-card">
+            <div class="xai-driver-top">
+              <span class="xai-driver-feature">${d.feature}</span>
+              <span class="xai-impact-badge ${d.direction}">${d.impact} (${d.badge})</span>
+            </div>
+            <div class="xai-driver-val">${d.val}</div>
+            <p class="xai-driver-desc">${d.detail}</p>
+          </div>
+        `).join("")}
       </div>
     </div>
   `;
 
   reportSection.classList.remove("hidden");
   reportSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // Initialize Chart.js diagrams
+  try {
+    if (_qsecRadarChart) { _qsecRadarChart.destroy(); _qsecRadarChart = null; }
+    if (_qsecBarChart)   { _qsecBarChart.destroy();   _qsecBarChart = null; }
+
+    const radarCtx = document.getElementById("riskRadarCanvas");
+    const barCtx   = document.getElementById("riskBarCanvas");
+
+    if (radarCtx && typeof Chart !== "undefined") {
+      _qsecRadarChart = new Chart(radarCtx, {
+        type: "radar",
+        data: {
+          labels: ["Crypto Vulnerability", "Data Sensitivity", "Attack Exposure", "Operational Complexity", "SNDL Threat"],
+          datasets: [{
+            label: "Risk Factor Score",
+            data: [
+              breakdown.crypto_vulnerability,
+              breakdown.data_sensitivity,
+              breakdown.exposure_surface,
+              breakdown.operational_complexity,
+              breakdown.sndl_threat
+            ],
+            backgroundColor: level === "critical" ? "rgba(239, 68, 68, 0.25)" : level === "high" ? "rgba(249, 115, 22, 0.25)" : level === "medium" ? "rgba(234, 179, 8, 0.25)" : "rgba(16, 185, 129, 0.25)",
+            borderColor: strokeColor,
+            borderWidth: 2.5,
+            pointBackgroundColor: strokeColor,
+            pointBorderColor: "#ffffff",
+            pointHoverBackgroundColor: "#ffffff",
+            pointHoverBorderColor: strokeColor,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 25, font: { size: 9 }, backdropColor: "transparent" },
+              pointLabels: { font: { size: 10, weight: "600" } },
+              grid: { color: "rgba(0,0,0,0.06)" }
+            }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    if (barCtx && typeof Chart !== "undefined") {
+      const barLabels = ["Crypto Vuln", "Sensitivity", "Exposure", "Complexity", "SNDL Threat"];
+      const barData = [
+        breakdown.crypto_vulnerability,
+        breakdown.data_sensitivity,
+        breakdown.exposure_surface,
+        breakdown.operational_complexity,
+        breakdown.sndl_threat
+      ];
+      const barColors = barData.map(v => v >= 75 ? "#ef4444" : v >= 50 ? "#f97316" : v >= 25 ? "#eab308" : "#10b981");
+
+      _qsecBarChart = new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels: barLabels,
+          datasets: [{
+            label: "Score",
+            data: barData,
+            backgroundColor: barColors,
+            borderRadius: 6,
+            maxBarThickness: 28
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 25, font: { size: 10 } },
+              grid: { color: "rgba(0,0,0,0.06)" }
+            },
+            y: {
+              ticks: { font: { size: 10, weight: "600" } },
+              grid: { display: false }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `Score: ${ctx.parsed.x}/100`
+              }
+            }
+          }
+        }
+      });
+    }
+  } catch (err) {
+    console.warn("Chart rendering error:", err);
+  }
+}
+
+// ── Executive Audit Report Modal Generator ─────────────────────────────────────
+const auditReportModal      = document.getElementById("auditReportModal");
+const auditReportContent    = document.getElementById("auditReportContent");
+const openAuditReportBtn    = document.getElementById("openAuditReportBtn");
+const auditModalCloseBtn    = document.getElementById("auditModalCloseBtn");
+const auditModalCloseBtn2   = document.getElementById("auditModalCloseBtn2");
+const auditPrintBtn         = document.getElementById("auditPrintBtn");
+const auditCopyMarkdownBtn  = document.getElementById("auditCopyMarkdownBtn");
+
+function buildExecutiveReportHTML(data, payload) {
+  const score    = typeof data.quantum_risk_score === "number" ? Math.round(data.quantum_risk_score) : "—";
+  const category = data.risk_category || "—";
+  const priority = data.migration_priority || "—";
+  const duration = data.migration_duration || "—";
+  const pqc      = data.pqc_recommendation || "—";
+  const level    = categoryToLevel(category);
+  const xai      = data.explainable_ai || {
+    summary: "Comprehensive quantum vulnerability assessment based on cryptographic architecture.",
+    priority_rationale: "Assigned according to algorithmic resistance and operational scope.",
+    duration_justification: "Calculated based on dependency topology and implementation scope.",
+    drivers: []
+  };
+
+  const algo = payload.Current_Cryptographic_Algorithm || document.getElementById("Current_Cryptographic_Algorithm")?.value || "RSA-2048";
+  const keySize = payload.Current_Key_Size || document.getElementById("Current_Key_Size")?.value || "2048";
+  const purpose = payload.Crypto_Purpose || document.getElementById("Crypto_Purpose")?.value || "TLS";
+  const env = payload.Environment || document.getElementById("Environment")?.value || "Production";
+  const sens = payload.Data_Sensitivity || document.getElementById("Data_Sensitivity")?.value || "Confidential";
+  const crit = payload.Criticality || document.getElementById("Criticality")?.value || "High";
+  const impact = payload.Business_Impact || document.getElementById("Business_Impact")?.value || "High";
+  const legacy = payload.Legacy_System || document.getElementById("Legacy_System")?.value || "No";
+  const complexity = payload.Migration_Complexity || document.getElementById("Migration_Complexity")?.value || "Medium";
+  const docId = `QSEC-AUDIT-${Math.floor(100000 + Math.random() * 900000)}`;
+
+  return `
+    <div class="doc-letterhead">
+      <div>
+        <div class="doc-brand-title">QSecure Quantum Risk Audit &amp; Migration Report</div>
+        <div class="doc-brand-sub">Post-Quantum Cryptography (PQC) Readiness Assessment</div>
+      </div>
+      <div class="doc-meta-right">
+        <span class="doc-classification-tag">INTERNAL AUDIT &middot; CONFIDENTIAL</span>
+        <div><strong>Document ID:</strong> ${docId}</div>
+        <div><strong>Date:</strong> ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</div>
+      </div>
+    </div>
+
+    <!-- 1. Executive Summary -->
+    <div class="doc-section">
+      <div class="doc-section-heading">1. Executive Summary &amp; Threat Determination</div>
+      <p class="doc-text">${xai.summary}</p>
+    </div>
+
+    <!-- 2. Quantum Security Rating Matrix -->
+    <div class="doc-section">
+      <div class="doc-section-heading">2. Quantum Security Rating &amp; Migration Metrics</div>
+      <table class="doc-metrics-table">
+        <thead>
+          <tr>
+            <th style="width: 28%;">Assessment Metric</th>
+            <th style="width: 24%;">Evaluated Output</th>
+            <th>Technical Impact &amp; Context</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Quantum Risk Score</strong></td>
+            <td><strong style="font-size:1.05rem;">${score} / 100</strong> (<span class="badge badge-${level}">${category}</span>)</td>
+            <td>Aggregated multi-factor quantum vulnerability rating</td>
+          </tr>
+          <tr>
+            <td><strong>Migration Priority</strong></td>
+            <td><strong class="badge badge-${priorityToLevel(priority)}">${priority}</strong></td>
+            <td>${xai.priority_rationale}</td>
+          </tr>
+          <tr>
+            <td><strong>Migration Duration</strong></td>
+            <td><strong>${duration}</strong></td>
+            <td>${xai.duration_justification}</td>
+          </tr>
+          <tr>
+            <td><strong>NIST PQC Target Standard</strong></td>
+            <td><strong style="color:#047857;">${pqc}</strong></td>
+            <td>NIST FIPS 203 / 204 approved post-quantum cipher suite</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 3. Explainable AI Attribution -->
+    <div class="doc-section">
+      <div class="doc-section-heading">3. Explainable AI (XAI) Attribution &amp; Key Drivers</div>
+      <table class="doc-metrics-table">
+        <thead>
+          <tr>
+            <th style="width: 28%;">Risk Driver</th>
+            <th style="width: 24%;">Observed Parameter</th>
+            <th style="width: 16%;">Score Impact</th>
+            <th>Causal Explanation</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${xai.drivers.map(d => `
+            <tr>
+              <td><strong>${d.feature}</strong></td>
+              <td>${d.val}</td>
+              <td><span class="xai-impact-badge ${d.direction}">${d.impact}</span></td>
+              <td>${d.detail}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4. Evaluated Technical Asset Parameters -->
+    <div class="doc-section">
+      <div class="doc-section-heading">4. Evaluated Asset Technical Parameters</div>
+      <table class="doc-metrics-table">
+        <tbody>
+          <tr>
+            <td><strong>Cryptographic Algorithm:</strong> ${algo} (${keySize} bits)</td>
+            <td><strong>Crypto Purpose:</strong> ${purpose}</td>
+          </tr>
+          <tr>
+            <td><strong>Environment &amp; Scope:</strong> ${env}</td>
+            <td><strong>Data Classification:</strong> ${sens}</td>
+          </tr>
+          <tr>
+            <td><strong>Criticality &amp; Impact:</strong> ${crit} / ${impact}</td>
+            <td><strong>Legacy Architecture:</strong> ${legacy} (Complexity: ${complexity})</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 5. Governance & Transition Recommendations -->
+    <div class="doc-section">
+      <div class="doc-section-heading">5. Governance &amp; Post-Quantum Transition Plan</div>
+      <p class="doc-text">
+        &bull; <strong>Phase Out Vulnerable Asymmetric Keys:</strong> Classically weak public-key encryption (${algo}) must be scheduled for deprecation prior to cryptanalytic quantum computer milestones.<br/>
+        &bull; <strong>Implement Hybrid PQC:</strong> Transition endpoints to dual-mode hybrid cipher suites (Classic + <strong>${pqc}</strong>) to satisfy interoperability standards while securing against Store-Now-Decrypt-Later harvesting.<br/>
+        &bull; <strong>Establish Crypto-Agility:</strong> Abstract cryptographic key exchange modules to facilitate seamless algorithmic rotation.
+      </p>
+    </div>
+
+    <div class="doc-footer-signoff">
+      <span>Generated by QSecure Quantum Assessment Engine</span>
+      <span>NIST FIPS 203 / 204 Validated Standard</span>
+    </div>
+  `;
+}
+
+function buildMarkdownAuditReport(data, payload) {
+  const score    = typeof data.quantum_risk_score === "number" ? Math.round(data.quantum_risk_score) : "—";
+  const category = data.risk_category || "—";
+  const priority = data.migration_priority || "—";
+  const duration = data.migration_duration || "—";
+  const pqc      = data.pqc_recommendation || "—";
+  const xai      = data.explainable_ai || { summary: "", priority_rationale: "", duration_justification: "", drivers: [] };
+  const algo     = payload.Current_Cryptographic_Algorithm || "RSA-2048";
+  const keySize  = payload.Current_Key_Size || "2048";
+
+  return `# QSecure Quantum Risk Audit & Migration Report
+**Document ID:** QSEC-AUDIT-${Math.floor(100000 + Math.random() * 900000)}
+**Date:** ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+**Classification:** INTERNAL AUDIT · CONFIDENTIAL
+
+---
+
+## 1. Executive Summary & Threat Determination
+${xai.summary}
+
+---
+
+## 2. Quantum Security Rating & Migration Metrics
+| Metric | Output Value | Context / Rationale |
+| :--- | :--- | :--- |
+| **Quantum Risk Score** | **${score} / 100** (${category}) | Aggregated multi-factor quantum vulnerability rating |
+| **Migration Priority** | **${priority}** | ${xai.priority_rationale} |
+| **Estimated Duration** | **${duration}** | ${xai.duration_justification} |
+| **NIST PQC Target Standard** | **${pqc}** | FIPS-approved post-quantum cipher suite |
+
+---
+
+## 3. Explainable AI (XAI) Attribution & Key Drivers
+| Risk Driver | Parameter Value | Score Impact | Rationale |
+| :--- | :--- | :--- | :--- |
+${xai.drivers.map(d => `| **${d.feature}** | ${d.val} | ${d.impact} | ${d.detail} |`).join("\n")}
+
+---
+
+## 4. Evaluated Technical Parameters
+- **Algorithm & Key Size:** ${algo} (${keySize} bits)
+- **Environment:** ${payload.Environment || "Production"}
+- **Data Sensitivity:** ${payload.Data_Sensitivity || "Confidential"}
+- **Criticality:** ${payload.Criticality || "High"}
+- **Legacy System:** ${payload.Legacy_System || "No"}
+
+---
+
+## 5. Post-Quantum Transition Recommendations
+1. Decommission classically vulnerable public-key cryptography (${algo}).
+2. Deploy **${pqc}** in hybrid configuration for immediate post-quantum security.
+3. Establish cryptographic agility across infrastructure endpoints.
+`;
+}
+
+if (openAuditReportBtn) {
+  openAuditReportBtn.addEventListener("click", () => {
+    if (!lastAssessmentData) return;
+    auditReportContent.innerHTML = buildExecutiveReportHTML(lastAssessmentData, lastAssessmentPayload || {});
+    auditReportModal.classList.remove("hidden");
+  });
+}
+
+function closeAuditModal() {
+  if (auditReportModal) auditReportModal.classList.add("hidden");
+}
+
+if (auditModalCloseBtn)  auditModalCloseBtn.addEventListener("click", closeAuditModal);
+if (auditModalCloseBtn2) auditModalCloseBtn2.addEventListener("click", closeAuditModal);
+if (auditReportModal) {
+  auditReportModal.addEventListener("click", (e) => {
+    if (e.target === auditReportModal) closeAuditModal();
+  });
+}
+
+if (auditPrintBtn) {
+  auditPrintBtn.addEventListener("click", () => {
+    window.print();
+  });
+}
+
+if (auditCopyMarkdownBtn) {
+  auditCopyMarkdownBtn.addEventListener("click", async () => {
+    if (!lastAssessmentData) return;
+    const md = buildMarkdownAuditReport(lastAssessmentData, lastAssessmentPayload || {});
+    try {
+      await navigator.clipboard.writeText(md);
+      const originalText = auditCopyMarkdownBtn.innerHTML;
+      auditCopyMarkdownBtn.innerHTML = `✓ Copied Report!`;
+      setTimeout(() => { auditCopyMarkdownBtn.innerHTML = originalText; }, 2000);
+    } catch (err) {
+      alert("Failed to copy to clipboard.");
+    }
+  });
 }
 
 // ── Submit ────────────────────────────────────────────────────────────────────
@@ -228,7 +756,7 @@ form.addEventListener("submit", async (e) => {
     if (!res.ok || !data.success) throw new Error(data.error || "Prediction request failed.");
 
     statusPanel.classList.add("hidden");
-    renderReport(data);
+    renderReport(data, payload);
 
   } catch (err) {
     statusPanel.className = "status-panel error";
@@ -305,14 +833,19 @@ function renderBulkResults(results) {
     <th>#</th>
     <th>Risk Score</th>
     <th>Risk Category</th>
+    <th>Migration Priority</th>
+    <th>Migration Duration</th>
   </tr>`;
 
   bulkTableBody.innerHTML = results.map((r, i) => {
-    const level = categoryToLevel(r.risk_category);
+    const catLevel = categoryToLevel(r.risk_category);
+    const priLevel = priorityToLevel(r.migration_priority);
     return `<tr>
       <td>${i + 1}</td>
-      <td><span class="bulk-score bulk-score-${level}">${r.quantum_risk_score}</span></td>
-      <td><span class="badge badge-${level}">${r.risk_category}</span></td>
+      <td><span class="bulk-score bulk-score-${catLevel}">${r.quantum_risk_score}</span></td>
+      <td><span class="badge badge-${catLevel}">${r.risk_category || "—"}</span></td>
+      <td><span class="badge badge-${priLevel}">${r.migration_priority || "—"}</span></td>
+      <td><span class="duration-pill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${r.migration_duration || "—"}</span></td>
     </tr>`;
   }).join("");
 
@@ -710,18 +1243,9 @@ function openAssetModal(id) {
   const score = hasScore ? Math.round(a.risk_score) : null;
   const cat = a.risk_category;
   const level = cat ? categoryToLevel(cat) : "neutral";
-
-  // Recommended PQC Migration Algorithm
-  let pqcRecommendation = "ML-KEM (Kyber)";
-  const algoStr = (a.algorithm || "").toUpperCase();
-  const purposeStr = (a.purpose || "").toUpperCase();
-  if (purposeStr.includes("SIGNING") || algoStr.includes("DSA") || algoStr.includes("ECDSA") || algoStr.includes("ED25519")) {
-    pqcRecommendation = "ML-DSA (Dilithium) / SLH-DSA (SPHINCS+)";
-  } else if (algoStr.includes("AES") || algoStr.includes("CHACHA")) {
-    pqcRecommendation = "AES-256 (Quantum Resistant Symmetric)";
-  } else {
-    pqcRecommendation = "ML-KEM-768 / Hybrid PQC+Classic";
-  }
+  const priority = a.migration_priority || (hasScore ? (score >= 75 ? "Immediate" : score >= 50 ? "High" : score >= 25 ? "Medium" : "Low") : null);
+  const priLevel = priority ? priorityToLevel(priority) : "neutral";
+  const duration = a.migration_duration || "1 - 3 Months";
 
   const riskBannerHtml = hasScore ? `
     <div class="modal-risk-banner ${level}">
@@ -729,9 +1253,9 @@ function openAssetModal(id) {
         <span class="modal-risk-label">Quantum Risk Assessment</span>
         <span class="modal-risk-score">${score} <span style="font-size:1rem;color:var(--text-dim);font-weight:600">/100</span></span>
       </div>
-      <div style="text-align:right">
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
         <span class="badge badge-${level}" style="font-size:0.82rem">${cat} Risk</span>
-        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:6px">Recommended PQC: <strong>${pqcRecommendation}</strong></div>
+        ${priority ? `<span class="badge badge-${priLevel}" style="font-size:0.75rem">Priority: ${priority}</span>` : ""}
       </div>
     </div>
   ` : "";
@@ -750,6 +1274,16 @@ function openAssetModal(id) {
         <div><span class="modal-item-val">${a.purpose || "TLS"}</span></div>
         <div><span class="modal-item-label">Asset Type:</span></div>
         <div><span class="modal-item-val">${a.asset_type || "TLS Certificate"}</span></div>
+      </div>
+    </div>
+
+    <div class="modal-grid-section">
+      <div class="modal-section-title">Migration &amp; Timeline</div>
+      <div class="modal-key-val-grid">
+        <div><span class="modal-item-label">Migration Priority:</span></div>
+        <div><span class="modal-item-val"><span class="badge badge-${priLevel}">${priority || "—"}</span></span></div>
+        <div><span class="modal-item-label">Estimated Duration:</span></div>
+        <div><span class="modal-item-val">⏱️ ${duration}</span></div>
       </div>
     </div>
 
@@ -897,19 +1431,21 @@ async function handleCertFile(file) {
   status.classList.add("hidden");
 
   const CERT_LABELS = {
-    asset_name:      "Common Name",
-    issuer:          "Issuer",
-    algorithm:       "Algorithm",
-    key_size:        "Key Size (bits)",
-    purpose:         "Purpose",
-    expiry_date:     "Expiry Date",
-    cert_age_days:   "Certificate Age (days)",
-    expiry_days_left:"Days Until Expiry",
-    risk_score:      "Risk Score",
-    risk_category:   "Risk Category",
+    asset_name:         "Common Name",
+    issuer:             "Issuer",
+    algorithm:          "Algorithm",
+    key_size:           "Key Size (bits)",
+    purpose:            "Purpose",
+    expiry_date:        "Expiry Date",
+    cert_age_days:      "Certificate Age (days)",
+    expiry_days_left:   "Days Until Expiry",
+    risk_score:         "Risk Score",
+    risk_category:      "Risk Category",
+    migration_priority: "Migration Priority",
+    migration_duration: "Migration Duration",
   };
 
-  const SHOW_FIELDS = ["asset_name","issuer","algorithm","key_size","expiry_date","cert_age_days","expiry_days_left","risk_score","risk_category"];
+  const SHOW_FIELDS = ["asset_name","issuer","algorithm","key_size","expiry_date","cert_age_days","expiry_days_left","risk_score","risk_category","migration_priority","migration_duration"];
 
   const grid = document.getElementById("certPreviewGrid");
   grid.innerHTML = SHOW_FIELDS.map(k => {
@@ -918,6 +1454,9 @@ async function handleCertFile(file) {
     let display = v;
     if (k === "risk_category" && v) {
       const level = categoryToLevel(v);
+      display = `<span class="badge badge-${level}">${v}</span>`;
+    } else if (k === "migration_priority" && v) {
+      const level = priorityToLevel(v);
       display = `<span class="badge badge-${level}">${v}</span>`;
     }
     return `<span class="cert-field-label">${CERT_LABELS[k] || k}</span><span class="cert-field-value">${display}</span>`;

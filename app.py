@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import rsa, ec, dsa, ed25519, ed448
 import scipy.sparse as sp
-from predictor import RiskScorePredictor, create_derived_features, compute_quantum_risk
+from predictor import RiskScorePredictor, create_derived_features, compute_quantum_risk, get_full_assessment
 
 app = Flask(__name__)
 CORS(app)
@@ -79,11 +79,11 @@ def build_features(data: dict) -> pd.DataFrame:
 
 
 def run_prediction(data: dict):
-    """Run ML / Quantum Risk prediction. Returns (risk_score, risk_category)."""
+    """Run ML / Quantum Risk prediction. Returns (risk_score, risk_category, pqc_rec, migration_priority, migration_duration)."""
     if not isinstance(data, dict):
         data = dict(data) if data is not None else {}
-    score, category, _ = compute_quantum_risk(data)
-    return score, category
+    res = compute_quantum_risk(data)
+    return res[0], res[1], res[2], res[3], res[4]
 
 
 def get_risk_category(score: float) -> str:
@@ -94,17 +94,18 @@ def get_risk_category(score: float) -> str:
 
 
 def run_prediction_batch(df: pd.DataFrame):
-    """Run ML prediction on a DataFrame in batch. Returns list of (risk_score, risk_category)."""
+    """Run ML prediction on a DataFrame in batch. Returns list of (risk_score, risk_category, migration_priority, migration_duration)."""
     if df.empty:
         return []
     results = []
     for _, row in df.iterrows():
         try:
             row_dict = row.to_dict()
-            score, cat, _ = compute_quantum_risk(row_dict)
+            res = compute_quantum_risk(row_dict)
+            score, cat, _, priority, duration = res[0], res[1], res[2], res[3], res[4]
         except Exception:
-            score, cat = 50.0, "Medium"
-        results.append((score, cat))
+            score, cat, priority, duration = 50.0, "Medium", "Medium", "1 - 3 Months"
+        results.append((score, cat, priority, duration))
     return results
 
 
@@ -120,14 +121,9 @@ def predict():
         data  = request.get_json(silent=True)
         if data is None or not isinstance(data, dict):
             data = {}
-        score, category, pqc_rec = compute_quantum_risk(data)
-        print(f"Score: {score} | Category: {category} | PQC: {pqc_rec}")
-        return jsonify({
-            "success": True,
-            "quantum_risk_score": score,
-            "risk_category": category,
-            "pqc_recommendation": pqc_rec
-        })
+        result = get_full_assessment(data)
+        print(f"Score: {result.get('quantum_risk_score')} | Category: {result.get('risk_category')} | Priority: {result.get('migration_priority')}")
+        return jsonify(result)
     except Exception as e:
         print("PREDICT ERROR:", e)
         return jsonify({"success": False, "error": f"Assessment calculation error: {str(e)}"}), 400
@@ -156,7 +152,15 @@ def predict_batch():
 
         df = df.where(pd.notnull(df), None)
         predictions = run_prediction_batch(df)
-        results = [{"quantum_risk_score": s, "risk_category": c} for s, c in predictions]
+        results = [
+            {
+                "quantum_risk_score": s,
+                "risk_category": c,
+                "migration_priority": p,
+                "migration_duration": d
+            }
+            for s, c, p, d in predictions
+        ]
 
         return jsonify({"success": True, "results": results})
     except Exception as e:
@@ -189,6 +193,8 @@ def download_batch():
         predictions = run_prediction_batch(df)
         df["Quantum_Risk_Score"] = [p[0] for p in predictions]
         df["Risk_Category"]      = [p[1] for p in predictions]
+        df["Migration_Priority"] = [p[2] for p in predictions]
+        df["Migration_Duration"] = [p[3] for p in predictions]
 
         out = io.BytesIO()
         df.to_excel(out, index=False)
@@ -213,19 +219,21 @@ def init_db(clear=False):
         with conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS assets (
-                    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-                    asset_name    TEXT,
-                    asset_type    TEXT,
-                    algorithm     TEXT,
-                    key_size      INTEGER,
-                    purpose       TEXT,
-                    expiry_date   TEXT,
-                    risk_score    REAL,
-                    risk_category TEXT,
-                    source        TEXT,
-                    file_name     TEXT,
-                    details_json  TEXT,
-                    created_at    TEXT
+                    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+                    asset_name          TEXT,
+                    asset_type          TEXT,
+                    algorithm           TEXT,
+                    key_size            INTEGER,
+                    purpose             TEXT,
+                    expiry_date         TEXT,
+                    risk_score          REAL,
+                    risk_category       TEXT,
+                    migration_priority  TEXT,
+                    migration_duration  TEXT,
+                    source              TEXT,
+                    file_name           TEXT,
+                    details_json        TEXT,
+                    created_at          TEXT
                 )
             """)
             # Auto-migrate table if missing new columns
@@ -235,9 +243,14 @@ def init_db(clear=False):
                 conn.execute("ALTER TABLE assets ADD COLUMN file_name TEXT")
             if "details_json" not in cols:
                 conn.execute("ALTER TABLE assets ADD COLUMN details_json TEXT")
+            if "migration_priority" not in cols:
+                conn.execute("ALTER TABLE assets ADD COLUMN migration_priority TEXT")
+            if "migration_duration" not in cols:
+                conn.execute("ALTER TABLE assets ADD COLUMN migration_duration TEXT")
 
             conn.execute("CREATE INDEX IF NOT EXISTS idx_assets_algo ON assets(algorithm)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_assets_risk ON assets(risk_category)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_assets_pri ON assets(migration_priority)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_assets_expiry ON assets(expiry_date)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_assets_name ON assets(asset_name)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_assets_source ON assets(source)")
@@ -507,7 +520,7 @@ def discover_asset():
                     "Legacy_System": "Yes" if (key_size and key_size < 2048) else "No",
                     "Environment": "Production"
                 }
-                disc_score, disc_cat, _ = compute_quantum_risk(disc_data)
+                disc_score, disc_cat, disc_pqc, disc_pri, disc_dur = compute_quantum_risk(disc_data)
 
                 # Build inventory asset
                 result["asset"] = {
@@ -521,6 +534,8 @@ def discover_asset():
                     "file_name": target,
                     "risk_score": disc_score,
                     "risk_category": disc_cat,
+                    "migration_priority": disc_pri,
+                    "migration_duration": disc_dur,
                     "details": cert_details,
                     "details_json": json.dumps(cert_details)
                 }
@@ -533,7 +548,7 @@ def discover_asset():
                 "https_available": False,
                 "note": "No active TLS certificate detected on port 443"
             }
-            disc_score, disc_cat = 50.0, "Medium"
+            disc_score, disc_cat, disc_pri, disc_dur = 50.0, "Medium", "Medium", "1 - 3 Months"
             result["asset"] = {
                 "asset_name": target,
                 "asset_type": classification,
@@ -545,6 +560,8 @@ def discover_asset():
                 "file_name": target,
                 "risk_score": disc_score,
                 "risk_category": disc_cat,
+                "migration_priority": disc_pri,
+                "migration_duration": disc_dur,
                 "details": basic_details,
                 "details_json": json.dumps(basic_details)
             }
@@ -562,12 +579,13 @@ def discover_asset():
             with get_db() as conn:
                 cur = conn.execute("""
                     INSERT INTO assets (asset_name, asset_type, algorithm, key_size, purpose,
-                                        expiry_date, risk_score, risk_category, source, file_name, details_json, created_at)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                                        expiry_date, risk_score, risk_category, migration_priority, migration_duration, source, file_name, details_json, created_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, (
                     a.get("asset_name"), a.get("asset_type"), a.get("algorithm"),
                     a.get("key_size"), a.get("purpose"), a.get("expiry_date"),
-                    a.get("risk_score"), a.get("risk_category"), "discovery", target,
+                    a.get("risk_score"), a.get("risk_category"), a.get("migration_priority"), a.get("migration_duration"),
+                    "discovery", target,
                     a.get("details_json"),
                     datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
                 ))
@@ -583,13 +601,23 @@ def inventory_add():
     try:
         d = request.get_json()
 
-        risk_score    = d.get("risk_score")
-        risk_category = d.get("risk_category")
+        risk_score         = d.get("risk_score")
+        risk_category      = d.get("risk_category")
+        migration_priority = d.get("migration_priority")
+        migration_duration = d.get("migration_duration")
 
-        # If no risk score provided and model is loaded, try to predict
-        if risk_score is None and MODEL_LOADED:
+        # If no risk score or priority provided and model/engine available, predict
+        if risk_score is None or migration_priority is None or migration_duration is None:
             try:
-                risk_score, risk_category = run_prediction(d)
+                res = compute_quantum_risk(d)
+                if risk_score is None:
+                    risk_score = res[0]
+                if risk_category is None:
+                    risk_category = res[1]
+                if migration_priority is None:
+                    migration_priority = res[3]
+                if migration_duration is None:
+                    migration_duration = res[4]
             except Exception:
                 pass
 
@@ -603,16 +631,23 @@ def inventory_add():
         with get_db() as conn:
             conn.execute("""
                 INSERT INTO assets (asset_name, asset_type, algorithm, key_size, purpose,
-                                    expiry_date, risk_score, risk_category, source, file_name, details_json, created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                                    expiry_date, risk_score, risk_category, migration_priority, migration_duration, source, file_name, details_json, created_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """, (
                 d.get("asset_name"), d.get("asset_type"), d.get("algorithm"),
                 d.get("key_size"),   d.get("purpose"),    d.get("expiry_date"),
-                risk_score, risk_category, d.get("source", "manual"),
+                risk_score, risk_category, migration_priority, migration_duration,
+                d.get("source", "manual"),
                 d.get("file_name"), details_json,
                 datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
             ))
-        return jsonify({"success": True, "risk_score": risk_score, "risk_category": risk_category})
+        return jsonify({
+            "success": True,
+            "risk_score": risk_score,
+            "risk_category": risk_category,
+            "migration_priority": migration_priority,
+            "migration_duration": migration_duration
+        })
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
@@ -651,7 +686,7 @@ def inventory_export_csv():
         source = request.args.get("source", "").strip()
         file_param = request.args.get("file", "").strip()
 
-        sql = "SELECT id, asset_name, asset_type, algorithm, key_size, purpose, expiry_date, source, file_name, created_at FROM assets WHERE 1=1"
+        sql = "SELECT id, asset_name, asset_type, algorithm, key_size, purpose, expiry_date, risk_score, risk_category, migration_priority, migration_duration, source, file_name, created_at FROM assets WHERE 1=1"
         params = []
         if source:
             sql += " AND source = ?"
@@ -674,6 +709,10 @@ def inventory_export_csv():
             "key_size": "Key Size (bits)",
             "purpose": "Purpose",
             "expiry_date": "Expiry Date",
+            "risk_score": "Quantum Risk Score",
+            "risk_category": "Risk Category",
+            "migration_priority": "Migration Priority",
+            "migration_duration": "Migration Duration",
             "source": "Source",
             "file_name": "Source Target / File",
             "created_at": "Discovered / Added Date"
@@ -702,7 +741,7 @@ def inventory_export_excel():
         source = request.args.get("source", "").strip()
         file_param = request.args.get("file", "").strip()
 
-        sql = "SELECT id, asset_name, asset_type, algorithm, key_size, purpose, expiry_date, source, file_name, created_at FROM assets WHERE 1=1"
+        sql = "SELECT id, asset_name, asset_type, algorithm, key_size, purpose, expiry_date, risk_score, risk_category, migration_priority, migration_duration, source, file_name, created_at FROM assets WHERE 1=1"
         params = []
         if source:
             sql += " AND source = ?"
@@ -726,6 +765,10 @@ def inventory_export_excel():
             "key_size": "Key Size (bits)",
             "purpose": "Purpose",
             "expiry_date": "Expiry Date",
+            "risk_score": "Quantum Risk Score",
+            "risk_category": "Risk Category",
+            "migration_priority": "Migration Priority",
+            "migration_duration": "Migration Duration",
             "source": "Source",
             "file_name": "Source Target / File",
             "created_at": "Discovered / Added Date"
@@ -756,7 +799,7 @@ def inventory_export_single_asset(asset_id):
     try:
         fmt = request.args.get("format", "excel").lower()
         with get_db() as conn:
-            row = conn.execute("SELECT id, asset_name, asset_type, algorithm, key_size, purpose, expiry_date, source, file_name, created_at FROM assets WHERE id = ?", (asset_id,)).fetchone()
+            row = conn.execute("SELECT id, asset_name, asset_type, algorithm, key_size, purpose, expiry_date, risk_score, risk_category, migration_priority, migration_duration, source, file_name, created_at FROM assets WHERE id = ?", (asset_id,)).fetchone()
         if not row:
             return jsonify({"success": False, "error": "Asset not found."}), 404
         
@@ -770,6 +813,10 @@ def inventory_export_single_asset(asset_id):
             "key_size": "Key Size (bits)",
             "purpose": "Purpose",
             "expiry_date": "Expiry Date",
+            "risk_score": "Quantum Risk Score",
+            "risk_category": "Risk Category",
+            "migration_priority": "Migration Priority",
+            "migration_duration": "Migration Duration",
             "source": "Source",
             "file_name": "Source Target / File",
             "created_at": "Discovered / Added Date"
@@ -896,7 +943,7 @@ def upload_cert():
             "Environment":                     "Production",
         }
 
-        risk_score, risk_category, _ = compute_quantum_risk(ml_input)
+        risk_score, risk_category, pqc_rec, mig_pri, mig_dur = compute_quantum_risk(ml_input)
 
         try:
             sig_name = getattr(cert.signature_algorithm_oid, "_name", cert.signature_algorithm_oid.dotted_string)
@@ -914,22 +961,25 @@ def upload_cert():
         }
 
         asset = {
-            "asset_name":       cn,
-            "asset_type":       "TLS Certificate",
-            "algorithm":        algo,
-            "key_size":         key_size,
-            "purpose":          "TLS",
-            "expiry_date":      expiry_str,
-            "source":           "certificate",
-            "file_name":        f.filename,
-            "risk_score":       risk_score,
-            "risk_category":    risk_category,
-            "details":          details,
-            "details_json":     json.dumps(details),
-            "issuer":           issuer,
-            "cert_age_days":    cert_age_days,
-            "expiry_days_left": expiry_days,
-            "signature_algo":   sig_name,
+            "asset_name":         cn,
+            "asset_type":         "TLS Certificate",
+            "algorithm":          algo,
+            "key_size":           key_size,
+            "purpose":            "TLS",
+            "expiry_date":        expiry_str,
+            "source":             "certificate",
+            "file_name":          f.filename,
+            "risk_score":         risk_score,
+            "risk_category":      risk_category,
+            "migration_priority": mig_pri,
+            "migration_duration": mig_dur,
+            "pqc_recommendation": pqc_rec,
+            "details":            details,
+            "details_json":       json.dumps(details),
+            "issuer":             issuer,
+            "cert_age_days":      cert_age_days,
+            "expiry_days_left":   expiry_days,
+            "signature_algo":     sig_name,
         }
         return jsonify({"success": True, "asset": asset})
     except Exception as e:
@@ -960,14 +1010,16 @@ def upload_csv_inventory():
         df = df.where(pd.notnull(df), None)
 
         FIELD_MAP = {
-            "asset_name":    ["asset_name", "name", "asset", "common_name"],
-            "asset_type":    ["asset_type", "type"],
-            "algorithm":     ["algorithm", "current_cryptographic_algorithm", "crypto_algorithm", "algo"],
-            "key_size":      ["key_size", "current_key_size", "keysize", "bits"],
-            "purpose":       ["purpose", "crypto_purpose"],
-            "expiry_date":   ["expiry_date", "certificate_expiry", "expiry", "not_after"],
-            "risk_score":    ["risk_score", "quantum_risk_score"],
-            "risk_category": ["risk_category"],
+            "asset_name":         ["asset_name", "name", "asset", "common_name"],
+            "asset_type":         ["asset_type", "type"],
+            "algorithm":          ["algorithm", "current_cryptographic_algorithm", "crypto_algorithm", "algo"],
+            "key_size":           ["key_size", "current_key_size", "keysize", "bits"],
+            "purpose":            ["purpose", "crypto_purpose"],
+            "expiry_date":        ["expiry_date", "certificate_expiry", "expiry", "not_after"],
+            "risk_score":         ["risk_score", "quantum_risk_score"],
+            "risk_category":      ["risk_category"],
+            "migration_priority": ["migration_priority", "priority"],
+            "migration_duration": ["migration_duration", "duration", "timeline"]
         }
 
         def find_col(df, candidates):
@@ -993,18 +1045,29 @@ def upload_csv_inventory():
 
         with get_db() as conn:
             for a in assets:
-                risk_score    = a.get("risk_score")
-                risk_category = a.get("risk_category")
-                if risk_score is None:
+                risk_score         = a.get("risk_score")
+                risk_category      = a.get("risk_category")
+                migration_priority = a.get("migration_priority")
+                migration_duration = a.get("migration_duration")
+
+                if risk_score is None or migration_priority is None or migration_duration is None:
                     try:
-                        risk_score, risk_category = run_prediction(a)
+                        res = compute_quantum_risk(a)
+                        if risk_score is None:
+                            risk_score = res[0]
+                        if risk_category is None:
+                            risk_category = res[1]
+                        if migration_priority is None:
+                            migration_priority = res[3]
+                        if migration_duration is None:
+                            migration_duration = res[4]
                     except Exception:
-                        risk_score, risk_category = 50.0, "Medium"
+                        risk_score, risk_category, migration_priority, migration_duration = 50.0, "Medium", "Medium", "1 - 3 Months"
 
                 conn.execute("""
                     INSERT INTO assets (asset_name, asset_type, algorithm, key_size, purpose,
-                                        expiry_date, risk_score, risk_category, source, file_name, created_at)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                                        expiry_date, risk_score, risk_category, migration_priority, migration_duration, source, file_name, created_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, (
                     str(a.get("asset_name") or "Asset"),
                     str(a.get("asset_type") or "Generic Asset"),
@@ -1012,7 +1075,8 @@ def upload_csv_inventory():
                     a.get("key_size"),
                     str(a.get("purpose") or "TLS"),
                     str(a.get("expiry_date") or ""),
-                    risk_score, risk_category, "csv", f.filename,
+                    risk_score, risk_category, migration_priority, migration_duration,
+                    "csv", f.filename,
                     datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
                 ))
 
